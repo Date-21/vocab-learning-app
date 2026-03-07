@@ -590,39 +590,138 @@ const AdminPage = {
         try {
             const words = await DB.levels.getWords(levelId);
 
+            const modalContent = `
+                <div style="max-height: 400px; overflow-y: auto;">
+                    <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">
+                        <thead>
+                            <tr style="background: var(--surface-2); position: sticky; top: 0;">
+                                <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">#</th>
+                                <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">English</th>
+                                <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">Türkçe</th>
+                                <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">Görsel</th>
+                                <th style="padding: var(--space-xs) var(--space-sm); text-align: right; color: var(--text-muted);">İşlem</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${words.map((w, i) => `
+                                <tr style="border-top: 1px solid rgba(96, 165, 250, 0.06);">
+                                    <td style="padding: var(--space-xs) var(--space-sm); color: var(--text-muted);">${i + 1}</td>
+                                    <td style="padding: var(--space-xs) var(--space-sm); color: var(--text);">${Helpers.escapeHtml(w.english_word)}</td>
+                                    <td style="padding: var(--space-xs) var(--space-sm); color: var(--text);">${Helpers.escapeHtml(w.turkish_meaning)}</td>
+                                    <td style="padding: var(--space-xs) var(--space-sm); color: ${w.image_url ? 'var(--success)' : 'var(--text-muted)'};">${w.image_url ? 'Var' : '—'}</td>
+                                    <td style="padding: var(--space-xs) var(--space-sm); text-align: right;">
+                                        <button class="btn btn-ghost edit-word-btn" style="color: var(--accent-1); font-size: var(--text-xs); padding: 4px 8px;"
+                                                data-id="${w.id}"
+                                                data-english="${Helpers.escapeHtml(w.english_word)}"
+                                                data-turkish="${Helpers.escapeHtml(w.turkish_meaning)}"
+                                                data-pron="${Helpers.escapeHtml(w.pronunciation || '')}"
+                                                data-memory="${Helpers.escapeHtml(w.memory_sentence || '')}">Düzenle</button>
+                                    </td>
+                                </tr>
+                            `).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
             Modal.create({
                 title: `Takımyıldız Yıldızları (${words.length})`,
-                content: `
-                    <div style="max-height: 400px; overflow-y: auto;">
-                        <table style="width: 100%; border-collapse: collapse; font-size: var(--text-sm);">
-                            <thead>
-                                <tr style="background: var(--surface-2); position: sticky; top: 0;">
-                                    <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">#</th>
-                                    <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">English</th>
-                                    <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">Türkçe</th>
-                                    <th style="padding: var(--space-xs) var(--space-sm); text-align: left; color: var(--text-muted);">Görsel</th>
-                                </tr>
-                            </thead>
-                            <tbody>
-                                ${words.map((w, i) => `
-                                    <tr style="border-top: 1px solid rgba(96, 165, 250, 0.06);">
-                                        <td style="padding: var(--space-xs) var(--space-sm); color: var(--text-muted);">${i + 1}</td>
-                                        <td style="padding: var(--space-xs) var(--space-sm); color: var(--text);">${Helpers.escapeHtml(w.english_word)}</td>
-                                        <td style="padding: var(--space-xs) var(--space-sm); color: var(--text);">${Helpers.escapeHtml(w.turkish_meaning)}</td>
-                                        <td style="padding: var(--space-xs) var(--space-sm); color: ${w.image_url ? 'var(--success)' : 'var(--text-muted)'};">${w.image_url ? 'Var' : '—'}</td>
-                                    </tr>
-                                `).join('')}
-                            </tbody>
-                        </table>
-                    </div>
-                `,
+                content: modalContent,
                 actions: [
                     { id: 'close', label: 'Kapat', class: 'btn-primary', handler: (m) => Modal.close(m) }
                 ]
             });
+
+            // Add event listeners for edit buttons
+            const currentModal = document.querySelector('.modal:not(.hidden)');
+            if (currentModal) {
+                currentModal.querySelectorAll('.edit-word-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        this.openEditWordModal({
+                            id: btn.dataset.id,
+                            levelId: levelId,
+                            english: btn.dataset.english,
+                            turkish: btn.dataset.turkish,
+                            pron: btn.dataset.pron,
+                            memory: btn.dataset.memory
+                        });
+                    });
+                });
+            }
         } catch (e) {
             Toast.error('Yıldızlar yüklenemedi');
         }
+    },
+
+    openEditWordModal(word) {
+        Modal.create({
+            title: `Kelime Düzenle: ${word.english}`,
+            content: `
+                <div style="margin-bottom: var(--space-md);">
+                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Türkçe Anlam</label>
+                    <input type="text" class="form-input" id="edit-turkish" value="${word.turkish}">
+                </div>
+                <div style="margin-bottom: var(--space-md);">
+                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Okunuşu</label>
+                    <input type="text" class="form-input" id="edit-pron" value="${word.pron}">
+                </div>
+                <div style="margin-bottom: var(--space-md);">
+                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Hafıza Cümlesi</label>
+                    <textarea class="form-input" id="edit-memory" rows="3" style="resize: vertical;">${word.memory}</textarea>
+                </div>
+            `,
+            actions: [
+                { id: 'cancel', label: 'İptal', class: 'btn-ghost', handler: (m) => Modal.close(m) },
+                {
+                    id: 'save', label: 'Kaydet', class: 'btn-primary', handler: async (m) => {
+                        const turkish = m.querySelector('#edit-turkish').value.trim();
+                        const pron = m.querySelector('#edit-pron').value.trim();
+                        const memory = m.querySelector('#edit-memory').value.trim();
+
+                        if (!turkish) {
+                            Toast.warning('Türkçe anlam boş olamaz');
+                            return;
+                        }
+
+                        const formBtn = m.querySelector('#modal-btn-save');
+                        if (formBtn) {
+                            formBtn.disabled = true;
+                            formBtn.textContent = 'Kaydediliyor...';
+                        }
+
+                        try {
+                            const { error } = await supabaseClient
+                                .from('words')
+                                .update({
+                                    turkish_meaning: turkish,
+                                    pronunciation: pron,
+                                    memory_sentence: memory
+                                })
+                                .eq('id', word.id);
+
+                            if (error) throw error;
+
+                            Toast.success('Kelime güncellendi');
+                            Modal.close(m);
+
+                            // Let's reload the background modal that has the word list
+                            // But better to close all modals and re-open the list
+                            document.querySelectorAll('.modal').forEach(modal => {
+                                if (!modal.classList.contains('hidden')) Modal.close(modal);
+                            });
+
+                            this.showLevelWords(word.levelId);
+                        } catch (error) {
+                            Toast.error('Kelime güncellenemedi: ' + error.message);
+                            if (formBtn) {
+                                formBtn.disabled = false;
+                                formBtn.textContent = 'Kaydet';
+                            }
+                        }
+                    }
+                }
+            ]
+        });
     },
 
     // ==========================================
@@ -1016,13 +1115,13 @@ const AdminPage = {
                 <div class="card" data-word-id="${word.id}" style="padding: var(--space-sm); text-align: center;">
                     <div style="width: 100%; aspect-ratio: 1; border-radius: var(--radius); overflow: hidden; background: var(--surface-2); display: flex; align-items: center; justify-content: center; margin-bottom: var(--space-sm);">
                         ${word.image_url
-                            ? `<img src="${word.image_url}" alt="${Helpers.escapeHtml(word.english_word)}" style="width: 100%; height: 100%; object-fit: cover;">`
-                            : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity: 0.3;">
+                    ? `<img src="${word.image_url}" alt="${Helpers.escapeHtml(word.english_word)}" style="width: 100%; height: 100%; object-fit: cover;">`
+                    : `<svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="var(--text-muted)" stroke-width="1" style="opacity: 0.3;">
                                 <rect x="3" y="3" width="18" height="18" rx="2"/>
                                 <circle cx="8.5" cy="8.5" r="1.5"/>
                                 <path d="M21 15l-5-5L5 21"/>
                                </svg>`
-                        }
+                }
                     </div>
                     <div style="font-size: var(--text-sm); font-weight: 500; color: var(--text); margin-bottom: 2px;">${Helpers.escapeHtml(word.english_word)}</div>
                     <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-sm);">${Helpers.escapeHtml(word.turkish_meaning)}</div>
@@ -1252,6 +1351,14 @@ const AdminPage = {
             const pendingPosts = await DB.admin.getPendingPosts();
             const pendingComments = await DB.admin.getPendingComments();
 
+            // Son onaylanan yorumları getir
+            const { data: approvedComments } = await supabaseClient
+                .from('forum_comments')
+                .select('*, users(username)')
+                .eq('is_approved', true)
+                .order('created_at', { ascending: false })
+                .limit(20);
+
             content.innerHTML = `
                 <div>
                     <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: var(--space-lg);">
@@ -1261,8 +1368,8 @@ const AdminPage = {
 
                     <h3 style="font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Bekleyen Görüşler (${pendingPosts.length})</h3>
                     ${pendingPosts.length === 0
-                        ? '<p style="color: var(--text-muted); margin-bottom: var(--space-xl);">Gökyüzü temiz — bekleyen görüş yok</p>'
-                        : `<div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-xl);">
+                    ? '<p style="color: var(--text-muted); margin-bottom: var(--space-xl);">Gökyüzü temiz — bekleyen görüş yok</p>'
+                    : `<div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-xl);">
                             ${pendingPosts.map(post => `
                                 <div class="card" style="padding: var(--space-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm);">
                                     <div style="flex: 1; min-width: 200px;">
@@ -1276,12 +1383,12 @@ const AdminPage = {
                                 </div>
                             `).join('')}
                         </div>`
-                    }
+                }
 
                     <h3 style="font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Bekleyen Yorumlar (${pendingComments.length})</h3>
                     ${pendingComments.length === 0
-                        ? '<p style="color: var(--text-muted);">Bekleyen yorum yok</p>'
-                        : `<div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+                    ? '<p style="color: var(--text-muted); margin-bottom: var(--space-xl);">Bekleyen yorum yok</p>'
+                    : `<div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-xl);">
                             ${pendingComments.map(comment => `
                                 <div class="card" style="padding: var(--space-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm);">
                                     <div style="flex: 1; min-width: 200px;">
@@ -1295,7 +1402,25 @@ const AdminPage = {
                                 </div>
                             `).join('')}
                         </div>`
-                    }
+                }
+                
+                    <h3 style="font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Son Onaylanmış Yorumlar (${(approvedComments || []).length})</h3>
+                    ${(!approvedComments || approvedComments.length === 0)
+                    ? '<p style="color: var(--text-muted);">Yorum yok</p>'
+                    : `<div style="display: flex; flex-direction: column; gap: var(--space-sm);">
+                            ${approvedComments.map(comment => `
+                                <div class="card" style="padding: var(--space-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm);">
+                                    <div style="flex: 1; min-width: 200px;">
+                                        <div style="color: var(--text); font-weight: 500;">${Helpers.escapeHtml(comment.users?.username || '?')}</div>
+                                        <div style="color: var(--text-muted); font-size: var(--text-sm);">${Helpers.escapeHtml(comment.content?.substring(0, 80) || '')}</div>
+                                    </div>
+                                    <div style="display: flex; gap: var(--space-xs);">
+                                        <button class="btn btn-ghost" data-delete-approved-comment="${comment.id}" style="color: var(--error); font-size: var(--text-sm); padding: 4px 10px;">Sil</button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>`
+                }
                 </div>
             `;
 
@@ -1312,6 +1437,21 @@ const AdminPage = {
             });
             content.querySelectorAll('[data-reject-comment]').forEach(btn => {
                 btn.addEventListener('click', async () => { await DB.admin.deleteComment(parseInt(btn.dataset.rejectComment)); Toast.success('Reddedildi'); this.renderForum(content); });
+            });
+            content.querySelectorAll('[data-delete-approved-comment]').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const confirm = await Modal.confirm('Bu yorumu kalıcı olarak silmek istediğinize emin misiniz?', 'Sil');
+                    if (confirm) {
+                        try {
+                            const { error } = await supabaseClient.from('forum_comments').delete().eq('id', parseInt(btn.dataset.deleteApprovedComment));
+                            if (error) throw error;
+                            Toast.success('Yorum silindi');
+                            this.renderForum(content);
+                        } catch (err) {
+                            Toast.error('Yorum silinemedi: ' + err.message);
+                        }
+                    }
+                });
             });
         } catch (error) {
             content.innerHTML = '<p style="color: var(--error); text-align: center; padding: var(--space-xl);">Forum yönetimi yüklenemedi</p>';
@@ -1416,7 +1556,7 @@ const AdminPage = {
                 option.textContent = `${u.username} (${u.email || 'email yok'})`;
                 select.appendChild(option);
             });
-        } catch (e) {}
+        } catch (e) { }
     },
 
     // ==========================================
@@ -1475,7 +1615,7 @@ const AdminPage = {
         });
     },
 
-    cleanup() {}
+    cleanup() { }
 };
 
 window.AdminPage = AdminPage;

@@ -170,6 +170,15 @@ const ProfilePage = {
 
             <!-- Danger Zone -->
             <div class="card" style="margin-bottom: var(--space-xl); overflow: hidden; border-color: rgba(248, 113, 113, 0.2);">
+                <div class="settings-row" id="reset-stats" style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-md); border-bottom: 1px solid rgba(248, 113, 113, 0.2); cursor: pointer; color: var(--error);">
+                    <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="1.5">
+                            <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" /><path d="M3 3v5h5" />
+                        </svg>
+                        <span style="font-size: var(--text-sm); color: var(--error);">İstatistikleri Sıfırla</span>
+                    </div>
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                </div>
                 <div class="settings-row" id="delete-account" style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-md); cursor: pointer; color: var(--error);">
                     <div style="display: flex; align-items: center; gap: var(--space-sm);">
                         <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--error)" stroke-width="1.5">
@@ -252,7 +261,7 @@ const ProfilePage = {
                 try {
                     await Auth.updateUsername(newUsername);
                     Toast.success('Kullanıcı adı değiştirildi');
-                    Router.navigate('profile');
+                    Router.refresh();
                 } catch (error) {
                     Toast.error(error.message);
                 }
@@ -333,6 +342,25 @@ const ProfilePage = {
             });
         });
 
+        container.querySelector('#reset-stats').addEventListener('click', async () => {
+            const confirmed = await Modal.confirm(
+                'Tüm başarılarınız, rekorlarınız ve yıldız keşifleriniz sıfırlanacak. Bu işlem geri alınamaz! İstatistikleri sıfırlamak istiyor musunuz?',
+                'İstatistikleri Sıfırla', 'Sıfırla', 'İptal'
+            );
+            if (confirmed) {
+                try {
+                    await DB.users.resetStats(Auth.user.id);
+                    Auth.profile.total_points = 0;
+                    Auth.profile.current_streak = 0;
+                    Toast.success('İstatistikler sıfırlandı');
+                    // Router.navigate('profile') aynı sayfaysa erken return yapar — refresh() kullan
+                    Router.refresh();
+                } catch (error) {
+                    Toast.error(error.message);
+                }
+            }
+        });
+
         container.querySelector('#delete-account').addEventListener('click', async () => {
             const confirmed = await Modal.confirm(
                 'Hesabınız kalıcı olarak silinecek. Bu işlem geri alınamaz! Devam etmek istiyor musunuz?',
@@ -380,7 +408,7 @@ const ProfilePage = {
                 badge.textContent = count;
                 badge.style.display = '';
             }
-        } catch (e) {}
+        } catch (e) { }
     },
 
     async showMessages(container) {
@@ -404,22 +432,42 @@ const ProfilePage = {
 
             body.innerHTML = messages.map(msg => `
                 <div class="msg-item" data-msg-id="${msg.id}" style="display: flex; align-items: center; justify-content: space-between; padding: var(--space-md); border-bottom: 1px solid var(--surface-2); cursor: pointer; ${!msg.is_read ? 'background: rgba(96, 165, 250, 0.05);' : ''}">
-                    <div>
+                    <div style="flex-grow: 1;">
                         <div style="font-size: var(--text-sm); font-weight: ${msg.is_read ? 'normal' : '600'};">${Helpers.escapeHtml(msg.title)}</div>
                         <div style="font-size: var(--text-xs); color: var(--text-muted);">${Helpers.formatRelativeTime(msg.created_at)}</div>
                     </div>
-                    ${!msg.is_read ? '<div style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); flex-shrink: 0;"></div>' : ''}
+                    <div style="display: flex; align-items: center; gap: var(--space-md);">
+                        ${!msg.is_read ? '<div class="unread-dot" style="width: 8px; height: 8px; border-radius: 50%; background: var(--accent-2); flex-shrink: 0;"></div>' : ''}
+                        <button class="btn btn-ghost btn-delete-msg" data-msg-id="${msg.id}" style="padding: 4px; color: var(--error); font-size: var(--text-xs);" aria-label="Sil">Sil</button>
+                    </div>
                 </div>
             `).join('');
 
             body.querySelectorAll('.msg-item').forEach(item => {
-                item.addEventListener('click', async () => {
+                item.addEventListener('click', async (e) => {
                     const msgId = parseInt(item.dataset.msgId);
+
+                    if (e.target.closest('.btn-delete-msg')) {
+                        try {
+                            const btn = e.target.closest('.btn-delete-msg');
+                            btn.disabled = true;
+                            await DB.messages.delete(msgId, Auth.user.id);
+                            item.remove();
+                            if (window.updateNotificationBadge) window.updateNotificationBadge();
+                            this.loadUnreadCount(container);
+                        } catch (error) {
+                            Toast.error('Mesaj silinemedi');
+                        }
+                        return;
+                    }
+
                     const msg = messages.find(m => m.id === msgId);
                     if (msg) {
                         await DB.messages.markAsRead(msgId, Auth.user.id);
                         item.style.background = '';
-                        item.querySelector('[style*="border-radius: 50%"]')?.remove();
+                        item.querySelector('.unread-dot')?.remove();
+                        if (window.updateNotificationBadge) window.updateNotificationBadge();
+                        this.loadUnreadCount(container);
                         Modal.alert(msg.content, msg.title);
                     }
                 });
@@ -430,7 +478,7 @@ const ProfilePage = {
         }
     },
 
-    cleanup() {}
+    cleanup() { }
 };
 
 window.ProfilePage = ProfilePage;

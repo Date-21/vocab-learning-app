@@ -1,0 +1,32 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where node)",
+      "Bash(where npx)",
+      "Bash(npx -y serve -l 8080)",
+      "Bash(node upload-words.js:*)",
+      "Bash(del \"c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24\\\\upload-words.js\")",
+      "Bash(npx serve:*)",
+      "Bash(copy \"C:\\\\Users\\\\Gurel\\\\Desktop\\\\Tasarım-SKILL.md\" \"c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24\\\\docs\\\\Tasarım-SKILL.md\")",
+      "Bash(powershell -Command \"$files = @\\(''js/app.js'',''js/canvas-bg.js'',''js/supabase.js'',''js/router.js'',''js/auth/auth.js'',''js/components/test.js'',''js/components/flashcard.js'',''js/components/charts.js'',''js/utils/toast.js'',''js/utils/storage.js'',''js/utils/modal.js'',''js/utils/helpers.js'',''js/pages/home.js'',''js/pages/flashcards-page.js'',''js/pages/study-page.js'',''js/pages/competition-page.js'',''js/pages/reports-page.js'',''js/pages/forum-page.js'',''js/pages/profile-page.js'',''js/pages/admin-page.js'',''css/main.css'',''css/variables.css'',''css/animations.css'',''css/pages.css'',''database/schema.sql'',''SUPABASE_KURULUM.md''\\); $basePath = ''c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24''; foreach \\($f in $files\\) { $fullPath = Join-Path $basePath $f; if \\(Test-Path $fullPath\\) { $content = Get-Content $fullPath -Raw -Encoding UTF8; $content = $content -replace ''VocabMaster Pro'', ''Oişbiting''; Set-Content $fullPath $content -Encoding UTF8 -NoNewline; Write-Host \"\"Updated: $f\"\" } else { Write-Host \"\"Not found: $f\"\" } }\")",
+      "Bash(powershell -File -:*)",
+      "Bash(/tmp/replace2.ps1:*)",
+      "Bash(/tmp/checkhex.ps1:*)",
+      "Bash(/tmp/replace3.ps1 << 'PSEOF'\n$files = @\\(\n    'js\\\\app.js',\n    'js\\\\canvas-bg.js',\n    'js\\\\supabase.js',\n    'js\\\\router.js',\n    'js\\\\auth\\\\auth.js',\n    'js\\\\components\\\\test.js',\n    'js\\\\components\\\\flashcard.js',\n    'js\\\\components\\\\charts.js',\n    'js\\\\utils\\\\toast.js',\n    'js\\\\utils\\\\storage.js',\n    'js\\\\utils\\\\modal.js',\n    'js\\\\utils\\\\helpers.js',\n    'js\\\\pages\\\\home.js',\n    'js\\\\pages\\\\flashcards-page.js',\n    'js\\\\pages\\\\study-page.js',\n    'js\\\\pages\\\\competition-page.js',\n    'js\\\\pages\\\\reports-page.js',\n    'js\\\\pages\\\\forum-page.js',\n    'js\\\\pages\\\\profile-page.js',\n    'js\\\\pages\\\\admin-page.js',\n    'css\\\\main.css',\n    'css\\\\variables.css',\n    'css\\\\animations.css',\n    'css\\\\pages.css',\n    'database\\\\schema.sql',\n    'SUPABASE_KURULUM.md'\n\\)\n\n$basePath = 'c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24'\n\n# Build \"Oişbiting\" using Unicode code points to avoid encoding issues\n# O = U+004F, i = U+0069, ş = U+015F, b = U+0062, i = U+0069, t = U+0074, i = U+0069, n = U+006E, g = U+0067\n$replacement = \"Oi\" + [char]0x015F + \"biting\"\n\nforeach \\($f in $files\\) {\n    $fullPath = Join-Path $basePath $f\n    if \\(Test-Path $fullPath\\) {\n        $bytes = [System.IO.File]::ReadAllBytes\\($fullPath\\)\n        $content = [System.Text.Encoding]::UTF8.GetString\\($bytes\\)\n        # Remove BOM if present\n        if \\($content.Length -gt 0 -and $content[0] -eq [char]0xFEFF\\) {\n            $content = $content.Substring\\(1\\)\n        }\n        $newContent = $content.Replace\\('VocabMaster Pro', $replacement\\)\n        # Also fix any previously double-encoded version\n        $doubleEncoded = \"Oi\" + [char]0x00C5 + [char]0x0178 + \"biting\"\n        $newContent = $newContent.Replace\\($doubleEncoded, $replacement\\)\n        $utf8NoBom = New-Object System.Text.UTF8Encoding\\($false\\)\n        [System.IO.File]::WriteAllText\\($fullPath, $newContent, $utf8NoBom\\)\n        Write-Host \"Updated: $f\"\n    } else {\n        Write-Host \"Not found: $f\"\n    }\n}\nPSEOF)",
+      "Bash(/tmp/verify.ps1 << 'PSEOF'\n$basePath = 'c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24'\n$checkFiles = @\\('css\\\\pages.css', 'css\\\\main.css', 'database\\\\schema.sql', 'SUPABASE_KURULUM.md', 'js\\\\canvas-bg.js', 'js\\\\app.js', 'js\\\\router.js'\\)\n$target = \"Oi\" + [char]0x015F + \"biting\"\nforeach \\($f in $checkFiles\\) {\n    $fullPath = Join-Path $basePath $f\n    $bytes = [System.IO.File]::ReadAllBytes\\($fullPath\\)\n    $content = [System.Text.Encoding]::UTF8.GetString\\($bytes\\)\n    $hasOld = $content.Contains\\('VocabMaster Pro'\\)\n    $hasNew = $content.Contains\\($target\\)\n    if \\($hasOld\\) {\n        Write-Host \"FAIL - still has VocabMaster Pro: $f\"\n    } elseif \\($hasNew\\) {\n        Write-Host \"OK: $f\"\n    } else {\n        Write-Host \"WARN - neither found: $f\"\n    }\n}\nPSEOF)",
+      "Bash(cmd /c \"cd /d \"\"c:\\\\Users\\\\Gurel\\\\.gemini\\\\antigravity\\\\scratch\\\\-ngilizce-kelime-ezberi-claude-vocab-learning-app-QLo24\\\\js\"\" && findstr /i /r /n \"\"bolum\\\\|sayfayi\\\\|bulunamadi\\\\|cevapla\\\\|calis\\\\|basarili\\\\|basarisiz\\\\|kullanici\\\\|guncelle\\\\|sifirla\\\\|Cevap\\\\|cevap\"\" pages\\\\flashcards-page.js pages\\\\study-page.js pages\\\\competition-page.js pages\\\\home.js router.js pages\\\\admin-page.js pages\\\\profile-page.js\")",
+      "Bash(winget install:*)",
+      "Bash(export PATH=\"$PATH:/c/Program Files/GitHub CLI\")",
+      "Bash(gh:*)",
+      "Bash(git init:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git config:*)",
+      "Bash(git push:*)",
+      "Bash(cd:*)",
+      "Bash(git reset:*)",
+      "Bash(node --version:*)",
+      "Bash(npx:*)"
+    ]
+  }
+}

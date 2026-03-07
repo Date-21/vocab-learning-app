@@ -13,6 +13,7 @@ const Router = {
     idleTimer: null,
     studyTimerPaused: false,
     isTransitioning: false,
+    _navId: 0,
     navigationHistory: [],
     hasGSAP: typeof gsap !== 'undefined',
     _idleListeners: [],
@@ -55,92 +56,122 @@ const Router = {
         if (this.currentPage === page && JSON.stringify(this.currentParams) === JSON.stringify(params)) return;
 
         this.isTransitioning = true;
+        const navId = ++this._navId;
 
-        // Cleanup current page
-        if (this.currentPage) {
-            const pageMap = this.getPageMap();
-            const currentInstance = pageMap[this.currentPage];
-            if (currentInstance?.cleanup) currentInstance.cleanup();
+        // Güvenlik: 5 saniye sonra isTransitioning'i zorla sıfırla (asma kilidi önler)
+        const safetyTimer = setTimeout(() => {
+            this.isTransitioning = false;
+        }, 5000);
 
-            // Kill all active GSAP tweens on main content to prevent memory leaks
-            if (typeof gsap !== 'undefined' && this.mainContent) {
-                gsap.killTweensOf(this.mainContent.querySelectorAll('*'));
-            }
-        }
-
-        const prevPage = this.currentPage;
-        const direction = this.getDirection(page);
-        this.currentPage = page;
-        this.currentParams = params;
-
-        if (pushState) {
-            history.pushState({ page, params }, '', `#${page}`);
-            this.navigationHistory.push(page);
-
-            // Save navigation context for page refresh restoration
-            if (typeof Storage !== 'undefined') {
-                Storage.setNavigationContext(page, params);
-            }
-        }
-
-        this.updateNav(page);
-
-        // Show/hide header and nav for auth page
-        const isAuth = page === CONFIG.ROUTES.AUTH;
-        if (this.headerElement) this.headerElement.classList.toggle('hidden', isAuth);
-        if (this.navElement) this.navElement.classList.toggle('hidden', isAuth);
-
-        const hasOldContent = prevPage && prevPage !== page && !isAuth;
-
-        // === PHASE 1: EXIT + BREATH (parallelized) ===
-        if (hasOldContent) {
-            if (window.CanvasBg?.onTransition) window.CanvasBg.onTransition();
-            if (navigator.vibrate) navigator.vibrate(8);
-            if (this.hasGSAP) await this.choreographExit(direction);
-        }
-
-        // === PHASE 2: RENDER NEW CONTENT (no loader) ===
-        this.mainContent.innerHTML = '';
-
-        let pageElement;
         try {
-            const pageMap = this.getPageMap();
-            const pageInstance = pageMap[page];
-            if (pageInstance) {
-                pageElement = await pageInstance.render(params);
-            } else {
-                pageElement = await (pageMap[CONFIG.ROUTES.FLASHCARDS] || { render: () => document.createElement('div') }).render();
-            }
-        } catch (error) {
-            console.error('Sayfa render hatası:', error);
-            pageElement = document.createElement('div');
-            pageElement.className = 'empty-state';
-            pageElement.style.minHeight = '60vh';
-            pageElement.innerHTML = `
-                <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
-                    <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
-                </svg>
-                <h3 class="empty-state-title">Kara Delik</h3>
-                <p class="empty-state-text">${Helpers.escapeHtml(error.message || 'Sayfa yüklenemedi')}</p>
-                <button class="btn btn-primary" onclick="Router.navigate('flashcards')">Yıldızlara Dön</button>
-            `;
-        }
+            // Cleanup current page
+            if (this.currentPage) {
+                const pageMap = this.getPageMap();
+                const currentInstance = pageMap[this.currentPage];
+                if (currentInstance?.cleanup) currentInstance.cleanup();
 
-        if (pageElement) {
-            pageElement.classList.add('page-enter');
+                // Kill all active GSAP tweens on main content to prevent memory leaks
+                if (typeof gsap !== 'undefined' && this.mainContent) {
+                    gsap.killTweensOf(this.mainContent.querySelectorAll('*'));
+                }
+            }
+
+            // Cleanup any active modals to prevent navigation lock
+            if (window.Modal) {
+                const activeModals = document.querySelectorAll('.modal:not(#confirm-modal)');
+                activeModals.forEach(m => window.Modal.close(m));
+
+                if (window.Modal.confirmModal && !window.Modal.confirmModal.classList.contains('hidden')) {
+                    window.Modal.closeConfirm(false);
+                }
+            }
+
+            const prevPage = this.currentPage;
+            const direction = this.getDirection(page);
+            this.currentPage = page;
+            this.currentParams = params;
+
+            if (pushState) {
+                history.pushState({ page, params }, '', `#${page}`);
+                this.navigationHistory.push(page);
+
+                // Save navigation context for page refresh restoration
+                if (typeof Storage !== 'undefined' && typeof window.Storage?.setNavigationContext === 'function') {
+                    window.Storage.setNavigationContext(page, params);
+                }
+            }
+
+            this.updateNav(page);
+
+            // Show/hide header and nav for auth page
+            const isAuth = page === CONFIG.ROUTES.AUTH;
+            if (this.headerElement) this.headerElement.classList.toggle('hidden', isAuth);
+            if (this.navElement) this.navElement.classList.toggle('hidden', isAuth);
+
+            const hasOldContent = prevPage && prevPage !== page && !isAuth;
+
+            // === PHASE 1: EXIT + BREATH (parallelized) ===
+            if (hasOldContent) {
+                if (window.CanvasBg?.onTransition) window.CanvasBg.onTransition();
+                if (navigator.vibrate) navigator.vibrate(8);
+                if (this.hasGSAP) await this.choreographExit(direction);
+            }
+
+            // Stale navigation guard after exit animation
+            if (navId !== this._navId) return;
+
+            // === PHASE 2: RENDER NEW CONTENT (no loader) ===
             this.mainContent.innerHTML = '';
-            this.mainContent.appendChild(pageElement);
 
-            // === PHASE 4: ENTER CHOREOGRAPHY ===
-            if (this.hasGSAP && hasOldContent) {
-                await this.choreographEnter(pageElement, direction);
-            } else if (this.hasGSAP) {
-                this.choreographFirstLoad(pageElement);
+            let pageElement;
+            try {
+                const pageMap = this.getPageMap();
+                const pageInstance = pageMap[page];
+                if (pageInstance) {
+                    pageElement = await pageInstance.render(params);
+                } else {
+                    pageElement = await (pageMap[CONFIG.ROUTES.FLASHCARDS] || { render: () => document.createElement('div') }).render();
+                }
+            } catch (error) {
+                console.error('Sayfa render hatası:', error);
+                pageElement = document.createElement('div');
+                pageElement.className = 'empty-state';
+                pageElement.style.minHeight = '60vh';
+                pageElement.innerHTML = `
+                    <svg class="empty-state-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                        <circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/>
+                    </svg>
+                    <h3 class="empty-state-title">Kara Delik</h3>
+                    <p class="empty-state-text">${window.Helpers ? window.Helpers.escapeHtml(error.message || 'Sayfa yüklenemedi') : 'Sayfa yüklenemedi'}</p>
+                    <button class="btn btn-primary" onclick="Router.navigate('flashcards')">Yıldızlara Dön</button>
+                `;
             }
-        }
 
-        this.mainContent.scrollTo(0, 0);
-        this.isTransitioning = false;
+            // Stale navigation guard: if a newer navigate() started while we awaited, abort
+            if (navId !== this._navId) return;
+
+            if (pageElement) {
+                pageElement.classList.add('page-enter');
+                this.mainContent.innerHTML = '';
+                this.mainContent.appendChild(pageElement);
+
+                // === PHASE 4: ENTER CHOREOGRAPHY ===
+                if (this.hasGSAP && hasOldContent) {
+                    await this.choreographEnter(pageElement, direction);
+                } else if (this.hasGSAP) {
+                    this.choreographFirstLoad(pageElement);
+                }
+            }
+
+            this.mainContent.scrollTo(0, 0);
+
+            if (window.updateNotificationBadge) {
+                window.updateNotificationBadge();
+            }
+        } finally {
+            clearTimeout(safetyTimer);
+            this.isTransitioning = false;
+        }
     },
 
     getPageMap() {
@@ -162,21 +193,17 @@ const Router = {
         const pageEl = this.mainContent.firstElementChild;
         if (!pageEl) { this.mainContent.innerHTML = ''; return; }
 
-        // Single fast fade-out + slight shift — no per-element queries
-        const tl = gsap.timeline({
-            onComplete: () => {
-                tl.kill(); // Prevent memory leak
-            }
+        // onComplete: resolve kullanılır — tl.kill() tl.then() promise'ini resolve etmez (GSAP bug)
+        return new Promise(resolve => {
+            gsap.to(pageEl, {
+                opacity: 0,
+                x: (direction === 'forward' ? -1 : 1) * 12,
+                scale: 0.99,
+                duration: 0.12,
+                ease: 'power2.in',
+                onComplete: resolve
+            });
         });
-        tl.to(pageEl, {
-            opacity: 0,
-            x: (direction === 'forward' ? -1 : 1) * 12,
-            scale: 0.99,
-            duration: 0.12,
-            ease: 'power2.in'
-        });
-
-        return new Promise(resolve => tl.then(resolve));
     },
 
     // === ENTER CHOREOGRAPHY (optimized — ~180ms total) ===
@@ -192,31 +219,31 @@ const Router = {
         const cappedCards = cards.length > 6 ? Array.from(cards).slice(0, 6) : cards;
         const remainingCards = cards.length > 6 ? Array.from(cards).slice(6) : [];
 
-        const tl = gsap.timeline({
-            defaults: { ease: 'power2.out' },
-            onComplete: () => {
-                // Kill timeline after completion to prevent memory leaks
-                tl.kill();
+        return new Promise(resolve => {
+            const tl = gsap.timeline({
+                defaults: { ease: 'power2.out' },
+                onComplete: resolve
+            });
+
+            if (title) {
+                gsap.set(title, { opacity: 0, y: 8 });
+                tl.to(title, { opacity: 1, y: 0, duration: 0.12 }, 0);
             }
+
+            if (cappedCards.length) {
+                gsap.set(cappedCards, { opacity: 0, x: xDir * 10, y: 6 });
+                tl.to(cappedCards, { opacity: 1, x: 0, y: 0, duration: 0.15, stagger: 0.02 }, 0.03);
+            }
+
+            // Remaining cards appear instantly
+            if (remainingCards.length) {
+                gsap.set(remainingCards, { opacity: 0 });
+                tl.to(remainingCards, { opacity: 1, duration: 0.1 }, 0.08);
+            }
+
+            // Animasyon yoksa hemen çöz
+            if (!title && !cappedCards.length && !remainingCards.length) resolve();
         });
-
-        if (title) {
-            gsap.set(title, { opacity: 0, y: 8 });
-            tl.to(title, { opacity: 1, y: 0, duration: 0.12 }, 0);
-        }
-
-        if (cappedCards.length) {
-            gsap.set(cappedCards, { opacity: 0, x: xDir * 10, y: 6 });
-            tl.to(cappedCards, { opacity: 1, x: 0, y: 0, duration: 0.15, stagger: 0.02 }, 0.03);
-        }
-
-        // Remaining cards appear instantly
-        if (remainingCards.length) {
-            gsap.set(remainingCards, { opacity: 0 });
-            tl.to(remainingCards, { opacity: 1, duration: 0.1 }, 0.08);
-        }
-
-        return new Promise(resolve => tl.then(resolve));
     },
 
     choreographFirstLoad(pageEl) {
@@ -226,12 +253,7 @@ const Router = {
         const title = pageEl.querySelector('.page-title');
         const cards = pageEl.querySelectorAll('.card, .level-card, .study-option-card, .competition-option, .quick-action, .stat-card');
 
-        const tl = gsap.timeline({
-            defaults: { ease: 'power2.out' },
-            onComplete: () => {
-                tl.kill(); // Prevent memory leak
-            }
-        });
+        const tl = gsap.timeline({ defaults: { ease: 'power2.out' } });
 
         if (title) {
             gsap.set(title, { opacity: 0, y: 8 });
@@ -292,6 +314,16 @@ const Router = {
 
     back() {
         history.back();
+    },
+
+    // Mevcut sayfayı yenile — donmuş ekranları açar, güncel veriyi çeker
+    refresh() {
+        this.isTransitioning = false;
+        this._navId++; // Abort any in-flight navigation
+        const page = this.currentPage || 'flashcards';
+        const params = this.currentParams || {};
+        this.currentPage = null;
+        this.navigate(page, params, false);
     }
 };
 

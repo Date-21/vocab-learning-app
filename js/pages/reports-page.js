@@ -82,8 +82,8 @@ const ReportsPage = {
     },
 
     setupEventListeners(container) {
-        // Period tabs
-        container.querySelectorAll('.tabs:first-of-type .tab[data-period]').forEach(tab => {
+        // Period tabs — .tabs:first-of-type tag tipine göre çalışır, class'a göre değil; doğrudan data-period seçilir
+        container.querySelectorAll('.tab[data-period]').forEach(tab => {
             tab.addEventListener('click', () => {
                 container.querySelectorAll('.tab[data-period]').forEach(t => t.classList.remove('active'));
                 tab.classList.add('active');

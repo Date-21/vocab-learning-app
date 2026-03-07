@@ -31,15 +31,6 @@ const Flashcard = {
         cardContainer.innerHTML = `
             <div class="flashcard">
                 <div class="flashcard-face flashcard-front">
-                    <div class="card-top-actions">
-                        <button class="sound-btn" aria-label="Sesli oku" type="button">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                            </svg>
-                        </button>
-                    </div>
-
                     <div class="front-content">
                         <div class="word">${Helpers.escapeHtml(word.english_word)}</div>
                         ${word.pronunciation ? `<div class="pronunciation">/${Helpers.escapeHtml(word.pronunciation)}/</div>` : ''}
@@ -52,14 +43,6 @@ const Flashcard = {
                 </div>
 
                 <div class="flashcard-face flashcard-back">
-                    <div class="card-top-actions">
-                        <button class="sound-btn" aria-label="Sesli oku" type="button">
-                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
-                                <path d="M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07"/>
-                            </svg>
-                        </button>
-                    </div>
                     <div class="memory-container">
                         <div class="memory-text">${Helpers.escapeHtml(word.memory_sentence || 'Hafıza metni eklenmemiş.')}</div>
                     </div>
@@ -77,15 +60,6 @@ const Flashcard = {
             if (e.target.closest('.sound-btn')) return;
             if (this.isDragging) return;
             this.flip(card);
-        });
-
-        // TTS — both front and back sound buttons
-        cardContainer.querySelectorAll('.sound-btn').forEach(btn => {
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                e.preventDefault();
-                this.speak(word.english_word);
-            });
         });
 
         // Swipe handlers
@@ -299,7 +273,7 @@ const Flashcard = {
             const maleVoice = voices.find(v =>
                 v.lang.startsWith('en') &&
                 (v.name.includes('Male') || v.name.includes('David') || v.name.includes('Mark') ||
-                 v.name.includes('Guy') || v.name.includes('Daniel') || v.name.includes('James'))
+                    v.name.includes('Guy') || v.name.includes('Daniel') || v.name.includes('James'))
             );
 
             if (maleVoice) {

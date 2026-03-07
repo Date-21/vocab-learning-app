@@ -462,6 +462,9 @@ const FlashcardsPage = {
         } else {
             DB.progress.markWordLearned(Auth.user.id, word.id);
             this.syncLevelProgress();
+
+            // Sadece ilk defa öğrenilen kelimeler günlük hedefe 'Keşif' olarak eklenir (çifte sayımı engeller)
+            DB.stats.update(Auth.user.id, { words: 1 }).catch(() => { });
         }
 
         this.nextWord(isReview);

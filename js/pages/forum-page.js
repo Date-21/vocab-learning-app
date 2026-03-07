@@ -163,11 +163,11 @@ const ForumPage = {
                 <!-- Gönderi Listesi -->
                 <div id="posts-list" style="display: flex; flex-direction: column; gap: var(--space-md);">
                     ${posts.length === 0
-                        ? `<p style="color: var(--text-muted); text-align: center; padding: var(--space-xl); font-size: var(--text-sm);">
+                    ? `<p style="color: var(--text-muted); text-align: center; padding: var(--space-xl); font-size: var(--text-sm);">
                             Henüz görüş yazılmamış. İlk sen yaz!
                            </p>`
-                        : posts.map(post => this.renderPost(post)).join('')
-                    }
+                    : posts.map(post => this.renderPost(post)).join('')
+                }
                 </div>
 
                 <!-- Gönderi Yazma -->
@@ -349,7 +349,8 @@ const ForumPage = {
                     await this.loadComments(container, postId);
                     if (navigator.vibrate) navigator.vibrate(5);
                 } catch (error) {
-                    Toast.error('Yorum gönderilemedi');
+                    console.error('Comment posting error:', error);
+                    Toast.error('Yorum gönderilemedi: ' + (error.message || 'Bilinmeyen hata'));
                 }
             });
 

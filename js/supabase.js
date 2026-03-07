@@ -218,6 +218,20 @@ const DB = {
             return newPoints;
         },
 
+        async resetStats(userId) {
+            await supabaseClient.from('daily_stats').delete().eq('user_id', userId);
+            await supabaseClient.from('user_word_progress').delete().eq('user_id', userId);
+            await supabaseClient.from('user_level_progress').delete().eq('user_id', userId);
+            await supabaseClient.from('user_badges').delete().eq('user_id', userId);
+
+            const { error } = await supabaseClient
+                .from('users')
+                .update({ total_points: 0, current_streak: 0 })
+                .eq('id', userId);
+
+            if (error) throw error;
+        },
+
         async updateStudyTime(userId, minutes) {
             const { data: user } = await supabaseClient
                 .from('users')
@@ -740,6 +754,7 @@ const DB = {
     rooms: {
         async create(hostUserId, settings) {
             const roomCode = this.generateRoomCode();
+            console.log('[Arena] Oda oluşturuluyor, kod:', roomCode);
 
             const { data, error } = await supabaseClient
                 .from('game_rooms')
@@ -750,13 +765,17 @@ const DB = {
                     level_end: settings.levelEnd,
                     category: settings.category,
                     question_count: settings.questionCount,
-                    status: 'waiting',
-                    created_at: new Date().toISOString()
+                    status: 'waiting'
                 })
                 .select()
                 .single();
 
-            if (error) throw error;
+            if (error) {
+                console.error('[Arena] Oda oluşturma hatası:', error.message, error.code);
+                throw error;
+            }
+
+            console.log('[Arena] Oda oluşturuldu, id:', data.id, 'kod:', data.room_code);
 
             // Add host as participant
             await this.joinRoom(data.id, hostUserId);
@@ -769,41 +788,84 @@ const DB = {
         },
 
         async getByCode(code) {
-            const { data, error} = await supabaseClient
+            const trimmedCode = code.trim();
+            console.log('[Arena] getByCode aranıyor:', trimmedCode);
+
+            // Önce waiting odaları ara
+            const { data, error } = await supabaseClient
                 .from('game_rooms')
                 .select('*')
-                .eq('room_code', code.trim())  // Add trim() to handle whitespace
-                // REMOVED: .eq('status', 'waiting') - Allow joining in-progress rooms
-                .single();
+                .eq('room_code', trimmedCode)
+                .eq('status', 'waiting')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
 
-            if (error) return null;
-            return data;
+            if (error) {
+                console.error('[Arena] getByCode sorgu hatası:', error.message, error.code, error.details);
+            }
+            if (data) {
+                console.log('[Arena] Oda bulundu:', data.id, 'status:', data.status);
+                return data;
+            }
+
+            // Fallback: playing durumundaki odaları da kontrol et (geç katılım)
+            const { data: playingRoom, error: err2 } = await supabaseClient
+                .from('game_rooms')
+                .select('*')
+                .eq('room_code', trimmedCode)
+                .eq('status', 'playing')
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (err2) {
+                console.error('[Arena] getByCode fallback hatası:', err2.message);
+            }
+            if (playingRoom) {
+                console.log('[Arena] Oyun başlamış oda bulundu:', playingRoom.id);
+                return playingRoom;
+            }
+
+            // Hiç bulunamadı — debug: herhangi bir statüde var mı?
+            const { data: anyRoom } = await supabaseClient
+                .from('game_rooms')
+                .select('id, room_code, status, created_at')
+                .eq('room_code', trimmedCode)
+                .order('created_at', { ascending: false })
+                .limit(1)
+                .maybeSingle();
+
+            if (anyRoom) {
+                console.warn('[Arena] Oda var ama durumu uygun değil:', anyRoom.status, '| id:', anyRoom.id, '| oluşturulma:', anyRoom.created_at);
+            } else {
+                console.warn('[Arena] Bu kodla hiçbir oda bulunamadı:', trimmedCode);
+            }
+
+            return null;
         },
 
         async joinRoom(roomId, userId) {
-            // First check if room exists and is joinable
-            const room = await this.getRoom(roomId);
-            if (!room) throw new Error('Oda bulunamadı');
-            if (room.status === 'finished') throw new Error('Yarış tamamlanmış');
-
-            const participants = await this.getParticipants(roomId);
-            if (participants.length >= CONFIG.MAX_PARTICIPANTS) {
-                throw new Error('Oda dolu');
-            }
-
-            // Now insert participant
-            const { data, error } = await supabaseClient
+            console.log('[Arena] joinRoom çağrıldı:', { roomId, userId });
+            const { error } = await supabaseClient
                 .from('game_participants')
                 .insert({
                     room_id: roomId,
                     user_id: userId,
                     score: 0
-                })
-                .select()
-                .single();
+                });
 
-            if (error) throw error;
-            return data;
+            if (error) {
+                // Duplicate entry — user already in room, treat as success
+                if (error.code === '23505') {
+                    console.log('[Arena] Kullanıcı zaten odada (duplicate)');
+                    return true;
+                }
+                console.error('[Arena] joinRoom hatası:', error.message, error.code, error.details);
+                throw error;
+            }
+            console.log('[Arena] joinRoom başarılı');
+            return true;
         },
 
         async leaveRoom(roomId, userId) {
@@ -817,13 +879,23 @@ const DB = {
         },
 
         async getParticipants(roomId) {
+            // users(username) join'i ile dene
             const { data, error } = await supabaseClient
                 .from('game_participants')
                 .select('*, users(username)')
                 .eq('room_id', roomId);
 
-            if (error) throw error;
-            return data;
+            if (!error && data) return data;
+
+            // Join başarısız olursa join'siz dene
+            console.warn('[Arena] getParticipants users join hatası, join\'siz deneniyor:', error?.message);
+            const { data: fallback, error: err2 } = await supabaseClient
+                .from('game_participants')
+                .select('*')
+                .eq('room_id', roomId);
+
+            if (err2) throw err2;
+            return fallback || [];
         },
 
         async updateStatus(roomId, status) {
@@ -1097,6 +1169,30 @@ const DB = {
     // MESSAGES
     // ==================
     messages: {
+        _getHiddenMessages() {
+            try { return JSON.parse(localStorage.getItem('hidden_sys_msgs') || '[]'); } catch { return []; }
+        },
+
+        _hideMessage(id) {
+            const hidden = this._getHiddenMessages();
+            if (!hidden.includes(id)) {
+                hidden.push(id);
+                localStorage.setItem('hidden_sys_msgs', JSON.stringify(hidden));
+            }
+        },
+
+        _getReadMessages() {
+            try { return JSON.parse(localStorage.getItem('read_sys_msgs') || '[]'); } catch { return []; }
+        },
+
+        _markLocalRead(id) {
+            const read_msgs = this._getReadMessages();
+            if (!read_msgs.includes(id)) {
+                read_msgs.push(id);
+                localStorage.setItem('read_sys_msgs', JSON.stringify(read_msgs));
+            }
+        },
+
         async getForUser(userId) {
             const { data, error } = await supabaseClient
                 .from('system_messages')
@@ -1105,28 +1201,46 @@ const DB = {
                 .order('created_at', { ascending: false });
 
             if (error) throw error;
-            return data;
+            const hidden = this._getHiddenMessages();
+            const read_msgs = this._getReadMessages();
+
+            return data.filter(m => !hidden.includes(m.id)).map(m => {
+                if (read_msgs.includes(m.id)) m.is_read = true;
+                return m;
+            });
         },
 
         async markAsRead(messageId, userId) {
-            const { error } = await supabaseClient
+            this._markLocalRead(messageId);
+
+            await supabaseClient
                 .from('system_messages')
                 .update({ is_read: true })
                 .eq('id', messageId)
                 .eq('to_user', userId);
-
-            if (error) throw error;
         },
 
         async getUnreadCount(userId) {
-            const { count, error } = await supabaseClient
+            const { data, error } = await supabaseClient
                 .from('system_messages')
-                .select('*', { count: 'exact', head: true })
-                .or(`to_user.eq.${userId},to_user.is.null`)
-                .eq('is_read', false);
+                .select('id, is_read')
+                .or(`to_user.eq.${userId},to_user.is.null`);
 
             if (error) throw error;
-            return count || 0;
+            const hidden = this._getHiddenMessages();
+            const read_msgs = this._getReadMessages();
+
+            return data.filter(m => !m.is_read && !read_msgs.includes(m.id) && !hidden.includes(m.id)).length;
+        },
+
+        async delete(messageId, userId) {
+            this._hideMessage(messageId);
+
+            await supabaseClient
+                .from('system_messages')
+                .delete()
+                .eq('id', messageId)
+                .eq('to_user', userId);
         }
     },
 
@@ -1304,41 +1418,39 @@ const DB = {
         },
 
         async sendMessage(toUserId, title, content) {
-            const { data: admin } = await supabaseClient.auth.getUser();
+            const adminId = window.Auth?.user?.id;
+            if (!adminId) throw new Error("Admin not found");
 
-            const { data, error } = await supabaseClient
+            const { error } = await supabaseClient
                 .from('system_messages')
                 .insert({
-                    from_admin: admin.user.id,
+                    from_admin: adminId,
                     to_user: toUserId,
                     title,
                     content,
                     created_at: new Date().toISOString()
-                })
-                .select()
-                .single();
+                });
 
             if (error) throw error;
-            return data;
+            return true;
         },
 
         async sendBroadcast(title, content) {
-            const { data: admin } = await supabaseClient.auth.getUser();
+            const adminId = window.Auth?.user?.id;
+            if (!adminId) throw new Error("Admin not found");
 
-            const { data, error } = await supabaseClient
+            const { error } = await supabaseClient
                 .from('system_messages')
                 .insert({
-                    from_admin: admin.user.id,
+                    from_admin: adminId,
                     to_user: null,
                     title,
                     content,
                     created_at: new Date().toISOString()
-                })
-                .select()
-                .single();
+                });
 
             if (error) throw error;
-            return data;
+            return true;
         },
 
         async getStats() {

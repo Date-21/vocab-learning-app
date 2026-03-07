@@ -121,7 +121,8 @@ const CompetitionPage = {
 
             this.currentRoom = room;
             this.isHost = true;
-            this.participants = [{ user_id: Auth.user.id, users: { username: Auth.profile.username } }];
+            const hostUsername = Auth.profile?.username || Auth.user?.email?.split('@')[0] || 'Kaptan';
+            this.participants = [{ user_id: Auth.user.id, users: { username: hostUsername } }];
 
             this.showWaitingRoom(container);
             this.subscribeToRoom(container);
@@ -192,34 +193,94 @@ const CompetitionPage = {
 
     async joinRoom(container, code) {
         const content = container.querySelector('#competition-content');
-        const joinBtn = content.querySelector('#join-btn');
+        const joinBtn = content?.querySelector('#join-btn');
+        if (!joinBtn) return;
+
         joinBtn.disabled = true;
         joinBtn.innerHTML = '<span class="loading-spinner" style="width: 18px; height: 18px;"></span>';
 
+        const resetBtn = () => {
+            if (joinBtn) { joinBtn.disabled = false; joinBtn.textContent = 'Katıl'; }
+        };
+
+        // Timeout: 15 saniye içinde tamamlanmazsa iptal et
+        const timeoutId = setTimeout(() => {
+            console.error('[Arena] joinRoom 15s timeout — iptal ediliyor');
+            Toast.error('Bağlantı zaman aşımına uğradı. Tekrar deneyin.');
+            resetBtn();
+        }, 15000);
+
         try {
+            console.log('[Arena] joinRoom başlatıldı, kod:', code);
+
+            // 1. Odayı koda göre bul
             const room = await DB.rooms.getByCode(code);
             if (!room) {
                 Toast.error('Yarış bulunamadı veya kapalı');
-                joinBtn.disabled = false; joinBtn.textContent = 'Katıl'; return;
+                clearTimeout(timeoutId); resetBtn(); return;
             }
 
-            const participants = await DB.rooms.getParticipants(room.id);
+            console.log('[Arena] Oda bulundu:', room.id, 'status:', room.status);
+
+            // 2. Mevcut katılımcıları al
+            let participants = [];
+            try {
+                participants = await DB.rooms.getParticipants(room.id);
+                console.log('[Arena] Mevcut katılımcı sayısı:', participants.length);
+            } catch (e) {
+                console.warn('[Arena] getParticipants hatası (görmezden geliniyor):', e.message);
+            }
+
+            // 3. Kapasite kontrolü
             if (participants.length >= CONFIG.MAX_PARTICIPANTS) {
                 Toast.error('Yarış dolu');
-                joinBtn.disabled = false; joinBtn.textContent = 'Katıl'; return;
+                clearTimeout(timeoutId); resetBtn(); return;
             }
 
-            await DB.rooms.joinRoom(room.id, Auth.user.id);
+            // 4. Kullanıcı zaten katılmış mı?
+            const alreadyIn = participants.some(p => p.user_id === Auth.user.id);
+            if (!alreadyIn) {
+                console.log('[Arena] Katılımcı ekleniyor...');
+                await DB.rooms.joinRoom(room.id, Auth.user.id);
+                console.log('[Arena] Katılımcı eklendi');
+            } else {
+                console.log('[Arena] Kullanıcı zaten odada');
+            }
+
+            clearTimeout(timeoutId);
+
+            // 5. Katılımcı listesini güncelle (local insert dahil)
+            const myUsername = Auth.profile?.username || Auth.user?.email?.split('@')[0] || 'Kullanıcı';
+            if (!alreadyIn) {
+                participants = [...participants, { user_id: Auth.user.id, users: { username: myUsername } }];
+            }
 
             this.currentRoom = room;
             this.isHost = false;
-            this.participants = [...participants, { user_id: Auth.user.id, users: { username: Auth.profile.username } }];
+            this.participants = participants;
 
             this.showWaitingRoom(container);
             this.subscribeToRoom(container);
+
+            // 6. Race condition guard: oda zaten başlamış olabilir
+            if (room.status === 'playing') {
+                this.startGamePlay(container);
+            } else {
+                setTimeout(async () => {
+                    try {
+                        if (!this.currentRoom) return;
+                        const freshRoom = await DB.rooms.getRoom(this.currentRoom.id);
+                        if (freshRoom && freshRoom.status === 'playing' && !container.querySelector('.game-container')) {
+                            this.startGamePlay(container);
+                        }
+                    } catch (e) { /* ignore */ }
+                }, 1500);
+            }
         } catch (error) {
-            Toast.error('Yarışa katılamadı');
-            joinBtn.disabled = false; joinBtn.textContent = 'Katıl';
+            clearTimeout(timeoutId);
+            console.error('[Arena] Join error:', error);
+            Toast.error('Katılamadı: ' + (error.message || 'Bilinmeyen hata'));
+            resetBtn();
         }
     },
 
@@ -321,8 +382,12 @@ const CompetitionPage = {
 
         content.querySelector('#leave-room').addEventListener('click', () => this.leaveRoom(container));
 
+        console.log('[Arena] showWaitingRoom — isHost:', this.isHost, 'participants:', this.participants.length);
+
         if (this.isHost) {
-            content.querySelector('#start-game').addEventListener('click', () => this.startGame(container));
+            const startBtn = content.querySelector('#start-game');
+            console.log('[Arena] Start butonu bulundu:', !!startBtn, 'disabled:', startBtn?.disabled);
+            if (startBtn) startBtn.addEventListener('click', () => this.startGame(container));
             content.querySelector('#extend-time')?.addEventListener('click', () => this.extendRoomTimeout(container));
 
             // Radio visual toggle
@@ -346,39 +411,92 @@ const CompetitionPage = {
     },
 
     renderParticipants() {
-        return this.participants.map(p => `
+        return this.participants.map(p => {
+            const username = p.users?.username || p.username || '?';
+            return `
             <div style="display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-sm) 0; ${p.user_id === Auth.user.id ? 'color: var(--accent-1);' : ''}">
-                <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600;">${Helpers.getInitials(p.users.username)}</div>
-                <span style="font-size: var(--text-sm);">${Helpers.escapeHtml(p.users.username)}</span>
+                <div style="width: 32px; height: 32px; border-radius: 50%; background: var(--surface-2); display: flex; align-items: center; justify-content: center; font-size: var(--text-xs); font-weight: 600;">${Helpers.getInitials(username)}</div>
+                <span style="font-size: var(--text-sm);">${Helpers.escapeHtml(username)}</span>
                 ${p.user_id === this.currentRoom.host_user_id ? '<span style="font-size: var(--text-xs); color: var(--accent-1); margin-left: auto;">Kaptan</span>' : ''}
             </div>
-        `).join('');
+        `;
+        }).join('');
     },
 
     subscribeToRoom(container) {
         if (this.roomChannel) DB.rooms.unsubscribe(this.roomChannel);
 
         this.roomChannel = DB.rooms.subscribeToRoom(this.currentRoom.id, async (payload) => {
-            if (payload.table === 'game_participants') {
-                this.participants = await DB.rooms.getParticipants(this.currentRoom.id);
-                const pc = container.querySelector('#participants-container');
-                if (pc) pc.innerHTML = this.renderParticipants();
-                const startBtn = container.querySelector('#start-game');
-                if (startBtn && this.isHost) startBtn.disabled = this.participants.length < CONFIG.MIN_PARTICIPANTS;
-            }
-
-            if (payload.table === 'game_rooms') {
-                if (payload.new?.status === 'playing') {
-                    this.startGamePlay(container);
-                } else if (payload.new?.status === 'waiting') {
-                    if (this.questionTimer) clearInterval(this.questionTimer);
-                    if (this.broadcastChannel) { DB.rooms.unsubscribe(this.broadcastChannel); this.broadcastChannel = null; }
-                    this.gameQuestions = []; this.currentQuestionIndex = 0; this.myScore = 0;
-                    this.answeredPlayers = new Set(); this.myAnsweredThisQuestion = false;
-                    this.opponentScores = {}; this.revealingAnswer = false;
-                    this.participants = await DB.rooms.getParticipants(this.currentRoom.id);
+            try {
+                if (payload.table === 'game_participants') {
+                    try {
+                        this.participants = await DB.rooms.getParticipants(this.currentRoom.id);
+                    } catch (e) {
+                        console.warn('[Arena] subscribeToRoom getParticipants hatası:', e.message);
+                        return;
+                    }
+                    const savedSettings = this._saveWaitingRoomSettings(container);
                     this.showWaitingRoom(container);
+                    this._restoreWaitingRoomSettings(container, savedSettings);
                 }
+
+                if (payload.table === 'game_rooms') {
+                    if (payload.new?.status === 'playing') {
+                        this.startGamePlay(container);
+                    } else if (payload.new?.status === 'waiting') {
+                        if (this.questionTimer) clearInterval(this.questionTimer);
+                        if (this.broadcastChannel) { DB.rooms.unsubscribe(this.broadcastChannel); this.broadcastChannel = null; }
+                        this.gameQuestions = []; this.currentQuestionIndex = 0; this.myScore = 0;
+                        this.answeredPlayers = new Set(); this.myAnsweredThisQuestion = false;
+                        this.opponentScores = {}; this.revealingAnswer = false;
+                        try {
+                            this.participants = await DB.rooms.getParticipants(this.currentRoom.id);
+                        } catch (e) {
+                            console.warn('[Arena] subscribeToRoom reset getParticipants hatası:', e.message);
+                        }
+                        this.showWaitingRoom(container);
+                    }
+                }
+            } catch (e) {
+                console.error('[Arena] subscribeToRoom callback hatası:', e);
+            }
+        });
+    },
+
+    _saveWaitingRoomSettings(container) {
+        if (!this.isHost) return null;
+        const levelStart = container.querySelector('#level-start');
+        const levelEnd = container.querySelector('#level-end');
+        const category = container.querySelector('#category');
+        const checkedCount = container.querySelector('input[name="game-count"]:checked');
+        return {
+            levelStart: levelStart?.value || '1',
+            levelEnd: levelEnd?.value || '1',
+            category: category?.value || 'word_to_meaning',
+            questionCount: checkedCount?.value || '10'
+        };
+    },
+
+    _restoreWaitingRoomSettings(container, settings) {
+        if (!this.isHost || !settings) return;
+        const levelStart = container.querySelector('#level-start');
+        const levelEnd = container.querySelector('#level-end');
+        const category = container.querySelector('#category');
+        if (levelStart) levelStart.value = settings.levelStart;
+        if (levelEnd) levelEnd.value = settings.levelEnd;
+        if (category) category.value = settings.category;
+        container.querySelectorAll('input[name="game-count"]').forEach(r => {
+            r.checked = r.value === settings.questionCount;
+            const div = r.parentElement?.querySelector('.gc-option');
+            if (!div) return;
+            if (r.checked) {
+                div.style.borderColor = 'var(--accent-2)';
+                div.style.color = 'var(--accent-2)';
+                div.style.background = 'rgba(96, 165, 250, 0.1)';
+            } else {
+                div.style.borderColor = 'var(--surface-2)';
+                div.style.color = '';
+                div.style.background = '';
             }
         });
     },
@@ -402,33 +520,70 @@ const CompetitionPage = {
     },
 
     async startGame(container) {
-        const settings = {
-            levelStart: parseInt(container.querySelector('#level-start').value),
-            levelEnd: parseInt(container.querySelector('#level-end').value),
-            category: container.querySelector('#category').value,
-            questionCount: parseInt(container.querySelector('input[name="game-count"]:checked').value)
-        };
+        const startBtn = container.querySelector('#start-game');
+        if (startBtn) { startBtn.disabled = true; startBtn.textContent = 'Başlatılıyor...'; }
 
         try {
+            const levelStartEl = container.querySelector('#level-start');
+            const levelEndEl = container.querySelector('#level-end');
+            const categoryEl = container.querySelector('#category');
+            const countEl = container.querySelector('input[name="game-count"]:checked');
+
+            const settings = {
+                levelStart: parseInt(levelStartEl?.value || '1'),
+                levelEnd: parseInt(levelEndEl?.value || '1'),
+                category: categoryEl?.value || 'word_to_meaning',
+                questionCount: parseInt(countEl?.value || '10')
+            };
+
+            console.log('[Arena] startGame ayarları:', settings);
+
             const words = await DB.levels.getWordsInRange(settings.levelStart, settings.levelEnd);
-            if (words.length < 4) { Toast.warning('Yeterli yıldız yok'); return; }
+            console.log('[Arena] Bulunan kelime sayısı:', words.length);
+
+            if (words.length < 4) {
+                Toast.warning('Bu takımyıldız aralığında yeterli kelime yok (min 4). Farklı aralık seçin.');
+                if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Yarışı Başlat'; }
+                return;
+            }
+
             this.gameQuestions = Test.generateQuestions(words, [settings.category], settings.questionCount);
+            console.log('[Arena] Oluşturulan soru sayısı:', this.gameQuestions.length);
+
             await DB.rooms.startRoom(this.currentRoom.id, this.gameQuestions);
+            console.log('[Arena] Oda durumu playing olarak güncellendi');
+
             this.startGamePlay(container);
         } catch (error) {
-            Toast.error('Yarış başlatılamadı');
+            console.error('[Arena] startGame hatası:', error);
+            Toast.error('Yarış başlatılamadı: ' + (error.message || 'Bilinmeyen hata'));
+            if (startBtn) { startBtn.disabled = false; startBtn.textContent = 'Yarışı Başlat'; }
         }
     },
 
     async startGamePlay(container) {
+        if (container.querySelector('.game-container')) return; // Zaten başladıysa tekrar başlatma
+
         if (this.roomTimeoutTimer) clearTimeout(this.roomTimeoutTimer);
 
         if (this.gameQuestions.length === 0) {
-            try {
-                const room = await DB.rooms.getRoom(this.currentRoom.id);
-                this.gameQuestions = room.questions || [];
-            } catch (e) {
-                Toast.error('Sorular yüklenemedi'); return;
+            // Joiner: fetch questions from DB (host stored them via startRoom)
+            let retries = 0;
+            while (retries < 3) {
+                try {
+                    const room = await DB.rooms.getRoom(this.currentRoom.id);
+                    if (room.questions && room.questions.length > 0) {
+                        this.gameQuestions = room.questions;
+                        break;
+                    }
+                } catch (e) { /* retry */ }
+                retries++;
+                if (retries < 3) await new Promise(r => setTimeout(r, 500));
+            }
+
+            if (this.gameQuestions.length === 0) {
+                Toast.error('Sorular yüklenemedi');
+                return;
             }
         }
 
@@ -505,9 +660,9 @@ const CompetitionPage = {
         if (!q) { this.endGame(container); return; }
 
         const opponent = this.participants.find(p => p.user_id !== Auth.user.id);
-        const opponentName = opponent ? opponent.users.username : '?';
+        const opponentName = opponent ? (opponent.users?.username || opponent.username || '?') : '?';
         const opponentScore = opponent ? (this.opponentScores[opponent.user_id] || 0) : 0;
-        const myName = Auth.profile.username;
+        const myName = Auth.profile?.username || Auth.user?.email?.split('@')[0] || 'Ben';
 
         content.innerHTML = `
             <div class="game-container">
@@ -657,13 +812,15 @@ const CompetitionPage = {
                 <h2 style="font-family: var(--font-display); font-size: var(--text-xl); margin-bottom: var(--space-lg);">Yarış Sona Erdi!</h2>
 
                 <div style="margin-bottom: var(--space-xl);">
-                    ${sorted.map((p, i) => `
+                    ${sorted.map((p, i) => {
+                        const uname = p.users?.username || p.username || '?';
+                        return `
                         <div class="card" style="display: flex; align-items: center; gap: var(--space-sm); padding: var(--space-md); margin-bottom: var(--space-xs); ${p.user_id === Auth.user.id ? 'border-color: var(--accent-1);' : ''}">
                             <div style="width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: var(--text-sm); ${i === 0 ? 'background: rgba(245, 197, 66, 0.2); color: var(--accent-1);' : i === 1 ? 'background: rgba(192, 192, 192, 0.2); color: #c0c0c0;' : i === 2 ? 'background: rgba(205, 127, 50, 0.2); color: #cd7f32;' : 'background: var(--surface-2); color: var(--text-muted);'}">${i + 1}</div>
-                            <span style="flex: 1; font-size: var(--text-sm);">${Helpers.escapeHtml(p.users.username)}</span>
-                            <span style="font-family: var(--font-display); color: var(--accent-1);">${p.score}</span>
+                            <span style="flex: 1; font-size: var(--text-sm);">${Helpers.escapeHtml(uname)}</span>
+                            <span style="font-family: var(--font-display); color: var(--accent-1);">${p.score || 0}</span>
                         </div>
-                    `).join('')}
+                    `;}).join('')}
                 </div>
 
                 <p style="color: var(--text-muted); margin-bottom: var(--space-lg);">

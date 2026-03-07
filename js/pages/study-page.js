@@ -118,29 +118,54 @@ const StudyPage = {
         testContainer.innerHTML = '';
     },
 
+    generateRouletteItems(max, isEnd) {
+        let items = '<div style="height: 40px; flex-shrink: 0;"></div>';
+        const startVal = isEnd ? 50 : 0;
+        const upper = Math.max(50, Math.ceil(max / 50) * 50);
+        for (let i = startVal; i <= upper; i += 50) {
+            items += `<div class="roulette-item" style="height: 40px; line-height: 40px; scroll-snap-align: center; flex-shrink: 0;" data-val="${i}">${i}</div>`;
+        }
+        items += '<div style="height: 40px; flex-shrink: 0;"></div>';
+        return items;
+    },
+
     renderMultipleChoiceSetup() {
         return `
             <h2 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-lg);">Gözlem Ayarları</h2>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-md);">
+                <style>
+                    .roulette-picker::-webkit-scrollbar { display: none; }
+                    .roulette-picker { 
+                        -ms-overflow-style: none; scrollbar-width: none; 
+                        mask-image: linear-gradient(to bottom, transparent, black 40px, black 80px, transparent); 
+                        -webkit-mask-image: linear-gradient(to bottom, transparent, black 40px, black 80px, transparent); 
+                    }
+                    .roulette-item { opacity: 0.3; transition: all 0.2s; cursor: pointer; text-align: center; font-family: var(--font-display); font-size: var(--text-md); }
+                    .roulette-item.active { opacity: 1; color: var(--accent-2); transform: scale(1.15); font-weight: bold; font-size: var(--text-lg); }
+                </style>
                 <h3 style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-md);">Takımyıldız Aralığı</h3>
                 <div style="display: flex; align-items: center; justify-content: center; gap: var(--space-lg);">
-                    <div style="text-align: center;">
-                        <button class="btn btn-ghost" data-picker="start" data-dir="up" style="padding: var(--space-xs);">
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <button class="btn btn-ghost" data-picker="start" data-dir="up" style="padding: var(--space-xs); margin-bottom: -10px; z-index: 2;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
                         </button>
-                        <div id="level-start" style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--accent-2); padding: var(--space-sm) 0;">0</div>
-                        <button class="btn btn-ghost" data-picker="start" data-dir="down" style="padding: var(--space-xs);">
+                        <div class="roulette-picker" data-picker="start" style="height: 120px; width: 80px; overflow-y: scroll; scroll-snap-type: y mandatory; display: flex; flex-direction: column; cursor: pointer; border-top: 1px solid var(--surface-2); border-bottom: 1px solid var(--surface-2);">
+                            ${this.generateRouletteItems(this.maxLevel, false)}
+                        </div>
+                        <button class="btn btn-ghost" data-picker="start" data-dir="down" style="padding: var(--space-xs); margin-top: -10px; z-index: 2;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                     </div>
                     <span style="font-size: var(--text-lg); color: var(--text-muted);">—</span>
-                    <div style="text-align: center;">
-                        <button class="btn btn-ghost" data-picker="end" data-dir="up" style="padding: var(--space-xs);">
+                    <div style="display: flex; flex-direction: column; align-items: center;">
+                        <button class="btn btn-ghost" data-picker="end" data-dir="up" style="padding: var(--space-xs); margin-bottom: -10px; z-index: 2;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="18 15 12 9 6 15"/></svg>
                         </button>
-                        <div id="level-end" style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--accent-2); padding: var(--space-sm) 0;">${Math.min(50, this.maxLevel)}</div>
-                        <button class="btn btn-ghost" data-picker="end" data-dir="down" style="padding: var(--space-xs);">
+                        <div class="roulette-picker" data-picker="end" style="height: 120px; width: 80px; overflow-y: scroll; scroll-snap-type: y mandatory; display: flex; flex-direction: column; cursor: pointer; border-top: 1px solid var(--surface-2); border-bottom: 1px solid var(--surface-2);">
+                            ${this.generateRouletteItems(this.maxLevel, true)}
+                        </div>
+                        <button class="btn btn-ghost" data-picker="end" data-dir="down" style="padding: var(--space-xs); margin-top: -10px; z-index: 2;">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
                         </button>
                     </div>
@@ -191,14 +216,61 @@ const StudyPage = {
 
     setupMultipleChoiceEvents(container) {
         this.selectedLevelStart = 0;
-        this.selectedLevelEnd = Math.min(50, this.maxLevel);
+        this.selectedLevelEnd = 50;
 
-        // Number picker controls
-        container.querySelectorAll('[data-picker]').forEach(btn => {
+        // Scroll snap sync helper
+        const syncPickers = () => {
+            container.querySelectorAll('.roulette-picker').forEach(picker => {
+                const isEnd = picker.dataset.picker === 'end';
+                const currentVal = isEnd ? this.selectedLevelEnd : this.selectedLevelStart;
+                picker.querySelectorAll('.roulette-item').forEach(item => {
+                    if (parseInt(item.dataset.val) === currentVal) item.classList.add('active');
+                    else item.classList.remove('active');
+                });
+            });
+        };
+
+        // Scroll events for number pickers
+        container.querySelectorAll('.roulette-picker').forEach(picker => {
+            const isEnd = picker.dataset.picker === 'end';
+            let isScrolling;
+
+            picker.addEventListener('scroll', () => {
+                window.clearTimeout(isScrolling);
+                const index = Math.round(picker.scrollTop / 40);
+                const val = (isEnd ? 50 : 0) + (index * 50);
+
+                if (isEnd) this.selectedLevelEnd = val;
+                else this.selectedLevelStart = val;
+
+                syncPickers();
+
+                isScrolling = setTimeout(() => {
+                    // Snap constraint validation
+                    if (!isEnd && this.selectedLevelStart >= this.selectedLevelEnd) {
+                        this.selectedLevelEnd = this.selectedLevelStart + 50;
+                        const endPicker = container.querySelector('.roulette-picker[data-picker="end"]');
+                        if (endPicker) endPicker.scrollTo({ top: ((this.selectedLevelEnd - 50) / 50) * 40, behavior: 'smooth' });
+                    } else if (isEnd && this.selectedLevelEnd <= this.selectedLevelStart) {
+                        this.selectedLevelStart = this.selectedLevelEnd - 50;
+                        const startPicker = container.querySelector('.roulette-picker[data-picker="start"]');
+                        if (startPicker) startPicker.scrollTo({ top: (this.selectedLevelStart / 50) * 40, behavior: 'smooth' });
+                    }
+                    syncPickers();
+                }, 150);
+            });
+        });
+
+        // Arrow buttons click events
+        container.querySelectorAll('[data-picker][data-dir]').forEach(btn => {
             btn.addEventListener('click', () => {
-                const picker = btn.dataset.picker;
+                const pickerType = btn.dataset.picker;
                 const dir = btn.dataset.dir;
-                this.adjustLevel(container, picker, dir);
+                const picker = container.querySelector(`.roulette-picker[data-picker="${pickerType}"]`);
+                if (picker) {
+                    const scrollAmount = dir === 'up' ? -40 : 40;
+                    picker.scrollBy({ top: scrollAmount, behavior: 'smooth' });
+                }
             });
         });
 
@@ -224,27 +296,15 @@ const StudyPage = {
         container.querySelector('#start-mc-test').addEventListener('click', () => {
             this.startMultipleChoiceTest(container);
         });
-    },
 
-    adjustLevel(container, picker, direction) {
-        const step = CONFIG.WORDS_PER_LEVEL;
-        const el = container.querySelector(picker === 'start' ? '#level-start' : '#level-end');
-
-        if (picker === 'start') {
-            if (direction === 'up' && this.selectedLevelStart + step < this.selectedLevelEnd) {
-                this.selectedLevelStart += step;
-            } else if (direction === 'down' && this.selectedLevelStart - step >= 0) {
-                this.selectedLevelStart -= step;
-            }
-            el.textContent = this.selectedLevelStart;
-        } else {
-            if (direction === 'up' && this.selectedLevelEnd + step <= this.maxLevel) {
-                this.selectedLevelEnd += step;
-            } else if (direction === 'down' && this.selectedLevelEnd - step > this.selectedLevelStart) {
-                this.selectedLevelEnd -= step;
-            }
-            el.textContent = this.selectedLevelEnd;
-        }
+        // Initialize positions
+        setTimeout(() => {
+            const startPicker = container.querySelector('.roulette-picker[data-picker="start"]');
+            const endPicker = container.querySelector('.roulette-picker[data-picker="end"]');
+            if (startPicker) startPicker.scrollTop = (this.selectedLevelStart / 50) * 40;
+            if (endPicker) endPicker.scrollTop = ((this.selectedLevelEnd - 50) / 50) * 40;
+            syncPickers();
+        }, 10);
     },
 
     async startMultipleChoiceTest(container) {

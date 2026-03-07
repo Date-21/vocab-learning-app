@@ -249,7 +249,7 @@ const Test = {
 
         setTimeout(() => {
             this.nextQuestion();
-        }, 1500);
+        }, 800);
     },
 
     nextQuestion() {
