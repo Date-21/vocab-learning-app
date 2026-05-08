@@ -31,7 +31,7 @@ const ProfilePage = {
                 <h2 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-xs);">${Helpers.escapeHtml(profile.username)}</h2>
                 <p style="font-size: var(--text-sm); color: var(--text-muted);">${Helpers.escapeHtml(profile.email)}</p>
                 <p style="font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-xs);">
-                    Gözlemci olma tarihi: ${Helpers.formatDate(profile.created_at, 'long')}
+                    Üyelik tarihi: ${Helpers.formatDate(profile.created_at, 'long')}
                 </p>
             </div>
 
@@ -39,11 +39,11 @@ const ProfilePage = {
             <div class="stats-grid" style="margin-bottom: var(--space-xl);">
                 <div class="card" style="text-align: center; padding: var(--space-md);">
                     <div style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--accent-1);">${Helpers.formatNumber(profile.total_points || 0)}</div>
-                    <div style="font-size: var(--text-xs); color: var(--text-muted);">Işık</div>
+                    <div style="font-size: var(--text-xs); color: var(--text-muted);">Puan</div>
                 </div>
                 <div class="card" style="text-align: center; padding: var(--space-md);">
                     <div style="font-family: var(--font-display); font-size: var(--text-lg);">${totalLearned}</div>
-                    <div style="font-size: var(--text-xs); color: var(--text-muted);">Yıldız</div>
+                    <div style="font-size: var(--text-xs); color: var(--text-muted);">Kelime</div>
                 </div>
                 <div class="card" style="text-align: center; padding: var(--space-md);">
                     <div style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--accent-1);">${profile.current_streak || 0}</div>
@@ -67,7 +67,7 @@ const ProfilePage = {
                             <path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/>
                             <polyline points="22,6 12,13 2,6"/>
                         </svg>
-                        <span style="font-size: var(--text-sm);">Gözlemevinden Mesajlar</span>
+                        <span style="font-size: var(--text-sm);">Sistem Mesajları</span>
                     </div>
                     <span id="unread-count" style="display: none; background: var(--accent-1); color: var(--canvas); font-size: var(--text-xs); padding: 2px 8px; border-radius: 10px; font-weight: 600;">0</span>
                 </div>
@@ -228,7 +228,7 @@ const ProfilePage = {
                 : badge.icon;
 
             return `
-                <div class="badge-item" style="text-align: center; padding: var(--space-sm); opacity: ${isEarned ? 1 : 0.3}; ${isEarned ? 'filter: none;' : 'filter: grayscale(1);'}" title="${badge.name} — ${badge.value} ${badge.condition === 'words' ? 'yıldız' : badge.condition === 'streak' ? 'gün serisi' : 'başarı'}">
+                <div class="badge-item" style="text-align: center; padding: var(--space-sm); opacity: ${isEarned ? 1 : 0.3}; ${isEarned ? 'filter: none;' : 'filter: grayscale(1);'}" title="${badge.name} — ${badge.value} ${badge.condition === 'words' ? 'kelime' : badge.condition === 'streak' ? 'gün serisi' : 'başarı'}">
                     <div style="width: 40px; height: 40px; margin: 0 auto var(--space-xs); color: ${isEarned ? 'var(--accent-1)' : 'var(--text-muted)'};">${svgIcon}</div>
                     <div style="font-size: var(--text-xs); color: ${isEarned ? 'var(--text-primary)' : 'var(--text-muted)'};">${badge.name}</div>
                 </div>
@@ -344,7 +344,7 @@ const ProfilePage = {
 
         container.querySelector('#reset-stats').addEventListener('click', async () => {
             const confirmed = await Modal.confirm(
-                'Tüm başarılarınız, rekorlarınız ve yıldız keşifleriniz sıfırlanacak. Bu işlem geri alınamaz! İstatistikleri sıfırlamak istiyor musunuz?',
+                'Tüm başarılarınız, rekorlarınız ve öğrenilen kelimeleriniz sıfırlanacak. Bu işlem geri alınamaz! İstatistikleri sıfırlamak istiyor musunuz?',
                 'İstatistikleri Sıfırla', 'Sıfırla', 'İptal'
             );
             if (confirmed) {
@@ -389,7 +389,7 @@ const ProfilePage = {
 
         container.querySelector('#logout-btn').addEventListener('click', async () => {
             try {
-                const confirmed = await Modal.confirm('Gözlemevinden ayrılmak istiyor musunuz?', 'Çıkış', 'Evet', 'Hayır');
+                const confirmed = await Modal.confirm('Çıkış yapmak istiyor musunuz?', 'Çıkış', 'Evet', 'Hayır');
                 if (confirmed) {
                     await Auth.signOut();
                 }

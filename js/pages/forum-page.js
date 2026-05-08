@@ -11,8 +11,8 @@ const ForumPage = {
 
         container.innerHTML = `
             <div class="page-header">
-                <h1 class="page-title">Yıldız Meclisi</h1>
-                <p class="page-subtitle">Fikirlerini paylaş, meclise katıl</p>
+                <h1 class="page-title">Forum</h1>
+                <p class="page-subtitle">Fikirlerini paylaş, tartışmaya katıl</p>
             </div>
 
             <div id="forum-content">
@@ -40,7 +40,7 @@ const ForumPage = {
                             <circle cx="9" cy="10" r="1" fill="var(--text-muted)" opacity="0.3"/>
                             <circle cx="15" cy="10" r="1" fill="var(--text-muted)" opacity="0.3"/>
                         </svg>
-                        <h3 style="font-family: var(--font-display); color: var(--text); margin-bottom: var(--space-xs);">Gökyüzü Sessiz</h3>
+                        <h3 style="font-family: var(--font-display); color: var(--text); margin-bottom: var(--space-xs);">Henüz Mesaj Yok</h3>
                         <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-lg);">Henüz konu açılmamış — başlıklar yönetici tarafından açılır</p>
                         <button class="btn btn-primary" id="new-suggestion">
                             <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -118,8 +118,8 @@ const ForumPage = {
                         <circle cx="12" cy="12" r="10"/>
                         <path d="M8 8l8 8M16 8l-8 8" stroke-width="1.5"/>
                     </svg>
-                    <h3 style="font-family: var(--font-display); color: var(--text); margin-bottom: var(--space-xs);">Kara Delik</h3>
-                    <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-lg);">Meclis yüklenemedi — lütfen tekrar deneyin</p>
+                    <h3 style="font-family: var(--font-display); color: var(--text); margin-bottom: var(--space-xs);">Hata Oluştu</h3>
+                    <p style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-lg);">Forum yüklenemedi — lütfen tekrar deneyin</p>
                     <button class="btn btn-ghost" id="retry-forum">Tekrar Dene</button>
                 </div>
             `;
@@ -145,7 +145,7 @@ const ForumPage = {
                     <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M19 12H5M12 19l-7-7 7-7"/>
                     </svg>
-                    Meclise Dön
+                    Foruma Dön
                 </button>
 
                 <!-- Konu Kartı -->

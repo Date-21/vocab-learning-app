@@ -113,7 +113,7 @@ const Modal = {
         }, 250);
     },
 
-    showLoading(message = 'Harita genişliyor...') {
+    showLoading(message = 'Yükleniyor...') {
         return this.create({
             content: `
                 <div style="text-align: center; padding: var(--space-xl);">

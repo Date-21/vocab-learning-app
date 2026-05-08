@@ -9,13 +9,13 @@ const HomePage = {
         container.className = 'home-page page-enter';
 
         const profile = Auth.getProfile();
-        const username = profile?.username || 'Gözlemci';
+        const username = profile?.username || 'Kullanıcı';
         const streak = profile?.current_streak || 0;
         const totalPoints = profile?.total_points || 0;
 
         container.innerHTML = `
             <div class="welcome-section">
-                <p style="color: var(--text-muted); font-size: var(--text-sm);">Göklerden Merhaba</p>
+                <p style="color: var(--text-muted); font-size: var(--text-sm);">Merhaba</p>
                 <h2 class="welcome-name">${Helpers.escapeHtml(username)}</h2>
                 ${streak > 0 ? `
                     <div class="streak-badge">
@@ -35,7 +35,7 @@ const HomePage = {
                 <div class="goal-item skeleton" style="height: 64px;"></div>
             </div>
 
-            <h3 class="section-title">Hızlı Keşif</h3>
+            <h3 class="section-title">Hızlı Erişim</h3>
             <div class="quick-actions">
                 <div class="quick-action" onclick="Router.navigate('flashcards')">
                     <svg class="quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
@@ -44,29 +44,29 @@ const HomePage = {
                         <line x1="5" y1="5" x2="12" y2="12" opacity="0.5"/>
                         <line x1="19" y1="5" x2="12" y2="12" opacity="0.5"/>
                     </svg>
-                    <span class="quick-action-label">Takımyıldızlar</span>
+                    <span class="quick-action-label">Kelime Kartları</span>
                 </div>
                 <div class="quick-action" onclick="Router.navigate('study')">
                     <svg class="quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <circle cx="12" cy="5" r="3"/><path d="M12 8v8"/><path d="M8 22l4-6 4 6"/>
                     </svg>
-                    <span class="quick-action-label">Gözlemevi</span>
+                    <span class="quick-action-label">Test</span>
                 </div>
                 <div class="quick-action" onclick="Router.navigate('competition')">
                     <svg class="quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <path d="M12 2L8 8H3l4 5-2 7 7-4 7 4-2-7 4-5h-5L12 2z"/>
                     </svg>
-                    <span class="quick-action-label">Uzay Yarışı</span>
+                    <span class="quick-action-label">Yarışma</span>
                 </div>
                 <div class="quick-action" onclick="Router.navigate('reports')">
                     <svg class="quick-action-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                         <circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
                     </svg>
-                    <span class="quick-action-label">Yıldız Haritam</span>
+                    <span class="quick-action-label">Raporlarım</span>
                 </div>
             </div>
 
-            <h3 class="section-title" style="margin-top: var(--space-lg);">Gözlemevi Sıralaması</h3>
+            <h3 class="section-title" style="margin-top: var(--space-lg);">Test Sıralaması</h3>
             <div class="card" id="mini-leaderboard">
                 <div class="skeleton skeleton-text"></div>
                 <div class="skeleton skeleton-text"></div>
@@ -127,7 +127,7 @@ const HomePage = {
                     </svg>
                 </div>
                 <div class="goal-info">
-                    <div class="goal-label">Keşfedilen Yıldızlar</div>
+                    <div class="goal-label">Öğrenilen Kelimeler</div>
                     <div class="goal-value">${wordsLearned} / ${wordsGoal}</div>
                     <div class="progress"><div class="progress-bar" style="width: ${Math.min(100, (wordsLearned / wordsGoal) * 100)}%"></div></div>
                 </div>
@@ -139,7 +139,7 @@ const HomePage = {
                     </svg>
                 </div>
                 <div class="goal-info">
-                    <div class="goal-label">Gözlem Süresi</div>
+                    <div class="goal-label">Çalışma Süresi</div>
                     <div class="goal-value">${Helpers.formatDuration(studyTime)} / ${Helpers.formatDuration(timeGoal)}</div>
                     <div class="progress"><div class="progress-bar" style="width: ${Math.min(100, (studyTime / timeGoal) * 100)}%"></div></div>
                 </div>
@@ -151,7 +151,7 @@ const HomePage = {
                     </svg>
                 </div>
                 <div class="goal-info">
-                    <div class="goal-label">Toplanan Işık</div>
+                    <div class="goal-label">Kazanılan Puan</div>
                     <div class="goal-value">${pointsEarned} / ${pointsGoal} puan</div>
                     <div class="progress"><div class="progress-bar" style="width: ${Math.min(100, (pointsEarned / pointsGoal) * 100)}%"></div></div>
                 </div>
@@ -168,8 +168,8 @@ const HomePage = {
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                     </svg>
                     <div>
-                        <div style="font-weight: 600; color: var(--accent-1);">${this.reviewWords.length} yıldız tekrar bekliyor</div>
-                        <div style="font-size: var(--text-xs); color: var(--text-muted);">Işıklarını korumak için tekrar et</div>
+                        <div style="font-weight: 600; color: var(--accent-1);">${this.reviewWords.length} kelime tekrar bekliyor</div>
+                        <div style="font-size: var(--text-xs); color: var(--text-muted);">Puanlarını korumak için tekrar et</div>
                     </div>
                 </div>
             `;
@@ -181,7 +181,7 @@ const HomePage = {
     renderLeaderboard(container, leaderboard) {
         const lbEl = container.querySelector('#mini-leaderboard');
         if (!leaderboard || leaderboard.length === 0) {
-            lbEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md);">Gökyüzü henüz boş</p>';
+            lbEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md);">Henüz kimse yok</p>';
             return;
         }
 

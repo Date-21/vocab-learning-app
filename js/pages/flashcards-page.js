@@ -97,8 +97,8 @@ const FlashcardsPage = {
 
             container.innerHTML = `
                 <div class="page-header">
-                    <h1 class="page-title">Takımyıldızlar</h1>
-                    <p class="page-subtitle">Bir takımyıldız seç, yıldızlarını keşfet</p>
+                    <h1 class="page-title">Kelime Kartları</h1>
+                    <p class="page-subtitle">Bir seviye seç, kelimelerini keşfet</p>
                 </div>
 
                 <div class="word-search-section" style="margin-bottom: var(--space-lg);">
@@ -106,7 +106,7 @@ const FlashcardsPage = {
                         <svg style="position: absolute; left: var(--space-sm); top: 50%; transform: translateY(-50%); opacity: 0.4;" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/>
                         </svg>
-                        <input type="text" class="form-input" id="word-search" placeholder="Yıldız haritanda ara..." style="padding-left: 36px;">
+                        <input type="text" class="form-input" id="word-search" placeholder="Kelimelerini ara..." style="padding-left: 36px;">
                     </div>
                     <div id="search-results" class="search-results hidden"></div>
                 </div>
@@ -119,10 +119,10 @@ const FlashcardsPage = {
             this.setupEventListeners(container);
 
         } catch (error) {
-            console.error('Takımyıldız verileri yüklenemedi:', error);
+            console.error('Kelime kartı verileri yüklenemedi:', error);
             container.innerHTML = `
                 <div class="error-state">
-                    <p>Gökyüzü şu an bulutlu, daha sonra tekrar dene.</p>
+                    <p>Bir hata oluştu, daha sonra tekrar dene.</p>
                 </div>
             `;
         }
@@ -137,8 +137,8 @@ const FlashcardsPage = {
                     <circle cx="12" cy="12" r="10"/>
                     <path d="M12 8v4M12 16h.01"/>
                 </svg>
-                <h3 class="empty-state-title">Gökyüzü Henüz Boş</h3>
-                <p class="empty-state-text">Takımyıldızlar henüz haritalanmadı</p>
+                <h3 class="empty-state-title">Henüz İçerik Yok</h3>
+                <p class="empty-state-text">Seviyeler henüz eklenmedi</p>
             </div>
         `;
     },
@@ -185,8 +185,8 @@ const FlashcardsPage = {
                 </div>
                 <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-sm);">${Helpers.escapeHtml(level.name)}</h3>
                 <div style="display: flex; align-items: center; gap: var(--space-sm); font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-md);">
-                    <span>${wordCount} Yıldız</span>
-                    <span>${learnedCount} Keşif</span>
+                    <span>${wordCount} Kelime</span>
+                    <span>${learnedCount} Öğrenildi</span>
                 </div>
                 ${isUnlocked ? `
                     <div class="progress" style="height: 4px;">
@@ -214,8 +214,8 @@ const FlashcardsPage = {
                         <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
                         <polyline points="9 12 11 14 15 10"/>
                     </svg>
-                    <h3 class="empty-state-title">Gökyüzü Temiz</h3>
-                    <p class="empty-state-text">Bugün tekrar bekleyen yıldız yok</p>
+                    <h3 class="empty-state-title">Harika İş!</h3>
+                    <p class="empty-state-text">Bugün tekrar bekleyen kelime yok</p>
                     <button class="btn btn-primary" id="back-to-levels" style="margin-top: var(--space-lg);">Seviyelere Dön</button>
                 </div>
             `;
@@ -257,7 +257,7 @@ const FlashcardsPage = {
                 <div class="flashcard-progress">
                     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-sm);">
                         <span style="font-family: var(--font-display); font-size: var(--text-sm); color: var(--accent-1);">
-                            ${isReview ? 'Yıldız Tekrarı' : Helpers.escapeHtml(this.currentLevel?.name || 'Keşif')}
+                            ${isReview ? 'Kelime Tekrarı' : Helpers.escapeHtml(this.currentLevel?.name || 'Kelime Kartları')}
                         </span>
                         <span style="font-size: var(--text-xs); color: var(--text-muted);">
                             ${this.learnedWordIds.length}/${totalWords}
@@ -295,7 +295,7 @@ const FlashcardsPage = {
                         <polyline points="16 17 21 12 16 7"/>
                         <line x1="21" y1="12" x2="9" y2="12"/>
                     </svg>
-                    Gözlemi Bitir
+                    Çalışmayı Bitir
                 </button>
             </div>
         `;
@@ -530,16 +530,16 @@ const FlashcardsPage = {
             <div class="level-complete">
                 <div class="level-complete-icon">&#11088;</div>
                 <h2 style="font-family: var(--font-display); font-size: var(--text-3xl); margin-bottom: var(--space-xs); color: var(--text);">
-                    Gözlem Tamamlandı!
+                    Seviye Tamamlandı!
                 </h2>
                 <p style="color: var(--text-muted); font-size: var(--text-base); margin-bottom: var(--space-xl); max-width: 280px;">
-                    Yeni yıldızlar haritalandı ve gökyüzün daha parlak.
+                    Tüm kelimeleri başarıyla tamamladın.
                 </p>
 
                 <div class="complete-stats">
                     <div class="complete-stat-card" style="background: rgba(var(--accent-1-rgb), 0.08); border: 1px solid rgba(var(--accent-1-rgb), 0.2);">
                         <div class="stat-value" style="color: var(--accent-1);">${this.allLevelWords.length}</div>
-                        <div class="stat-label">Yıldız</div>
+                        <div class="stat-label">Kelime</div>
                     </div>
                     <div class="complete-stat-card" style="background: rgba(var(--accent-2-rgb), 0.08); border: 1px solid rgba(var(--accent-2-rgb), 0.2);">
                         <div class="stat-value" style="color: var(--accent-2);">${studyTime || '<1'}<span style="font-size: var(--text-sm);">dk</span></div>
