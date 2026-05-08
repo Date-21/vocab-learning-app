@@ -80,9 +80,9 @@ const Test = {
         if (!q) return this.finish();
 
         const categoryLabels = {
-            'word_to_meaning': 'Bu yıldızın anlamı nedir?',
+            'word_to_meaning': 'Bu kelimenin anlamı nedir?',
             'meaning_to_word': 'Bu anlamın İngilizcesi hangisi?',
-            'memory_to_word': 'Bu hafıza cümlesinin yıldızı hangisi?'
+            'memory_to_word': 'Bu hafıza cümlesinin kelimesi hangisi?'
         };
 
         const timerSeconds = this.settings.timePerQuestion || CONFIG.TEST_QUESTION_TIME;
@@ -314,7 +314,7 @@ const Test = {
             <svg width="56" height="56" viewBox="0 0 24 24" fill="${starFill}" stroke="${starStroke}" stroke-width="1.5" style="margin-bottom: var(--space-lg); filter: drop-shadow(0 0 8px ${starStroke === 'var(--accent-1)' ? 'rgba(245, 197, 66, 0.4)' : 'rgba(96, 165, 250, 0.3)'});">
                 <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>
             </svg>
-            <h2 style="font-family: var(--font-display); font-size: var(--text-xl); margin-bottom: var(--space-xs);">Gözlem Tamamlandı!</h2>
+            <h2 style="font-family: var(--font-display); font-size: var(--text-xl); margin-bottom: var(--space-xs);">Test Tamamlandı!</h2>
             <div style="font-family: var(--font-display); font-size: var(--text-xxl); color: var(--accent-1); margin-bottom: var(--space-lg);">%${results.successRate}</div>
             <div class="stats-grid" style="margin-bottom: var(--space-lg);">
                 <div class="card" style="text-align: center; padding: var(--space-md);">
@@ -335,13 +335,13 @@ const Test = {
                 </div>
             </div>
             <div style="font-size: var(--text-md); font-weight: 600; margin-bottom: var(--space-xl);">
-                Net Işık: <span style="color: ${results.netPoints >= 0 ? 'var(--success)' : 'var(--error)'};">
+                Net Puan: <span style="color: ${results.netPoints >= 0 ? 'var(--success)' : 'var(--error)'};">
                     ${results.netPoints >= 0 ? '+' : ''}${results.netPoints}
                 </span>
             </div>
             <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
-                <button class="btn btn-primary" id="retry-test" style="width: 100%;">Tekrar Gözlemle</button>
-                <button class="btn btn-secondary" id="back-to-study" style="width: 100%;">Gözlemevine Dön</button>
+                <button class="btn btn-primary" id="retry-test" style="width: 100%;">Tekrar Dene</button>
+                <button class="btn btn-secondary" id="back-to-study" style="width: 100%;">Teste Dön</button>
             </div>
         `;
 
@@ -584,11 +584,11 @@ const TranslationTest = {
                 </div>
             </div>
             <div style="font-size: var(--text-md); font-weight: 600; margin-bottom: var(--space-xl);">
-                Toplanan Işık: <span style="color: var(--success);">+${results.pointsEarned}</span>
+                Kazanılan Puan: <span style="color: var(--success);">+${results.pointsEarned}</span>
             </div>
             <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
                 <button class="btn btn-primary" id="retry-translation" style="width: 100%;">Tekrar Çevir</button>
-                <button class="btn btn-secondary" id="back-to-study" style="width: 100%;">Gözlemevine Dön</button>
+                <button class="btn btn-secondary" id="back-to-study" style="width: 100%;">Teste Dön</button>
             </div>
         `;
 

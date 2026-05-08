@@ -21,7 +21,7 @@ const AuthPage = {
                         <line x1="46" y1="30" x2="58" y2="30" stroke="var(--accent-1)" stroke-width="0.5" opacity="0.3"/>
                     </svg>
                     <h1>Oişbiting</h1>
-                    <p>Yıldızlarını keşfet, gökyüzünü haritalandır</p>
+                    <p>Kelimelerini öğren, ilerlemeni takip et</p>
                 </div>
 
                 <div class="auth-card">
@@ -291,7 +291,7 @@ const AuthPage = {
 
         const btn = container.querySelector('#register-form button[type="submit"]');
         btn.disabled = true;
-        btn.innerHTML = '<span class="loading-spinner small"></span> Takımyıldız oluşturuluyor...';
+        btn.innerHTML = '<span class="loading-spinner small"></span> Hesap oluşturuluyor...';
 
         try {
             const data = await Auth.signUp(email, password, username);

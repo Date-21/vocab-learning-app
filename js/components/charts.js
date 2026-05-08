@@ -310,7 +310,7 @@ const Charts = {
 
         const total = values.reduce((a, b) => a + b, 0);
         if (total === 0) {
-            container.innerHTML = '<p style="text-align: center; color: var(--text-muted); font-family: Inter, sans-serif;">Gökyüzü temiz — veri yok</p>';
+            container.innerHTML = '<p style="text-align: center; color: var(--text-muted); font-family: Inter, sans-serif;">Henüz veri yok</p>';
             return;
         }
 

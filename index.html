@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="theme-color" content="#0a0e1a">
-    <title>Oişbiting | Yıldız Haritası</title>
+    <title>Oişbiting | Kelime Öğrenme</title>
     <script>
         try {
             var theme = JSON.parse(localStorage.getItem('vocabmaster_theme'));
@@ -117,24 +117,24 @@
                             stroke-width="0.5" opacity="0" />
                     </svg>
                 </div>
-                <p class="loading-text">Harita genişliyor...</p>
+                <p class="loading-text">Yükleniyor...</p>
             </div>
         </main>
 
         <!-- Bottom Navigation -->
         <nav id="bottom-nav" aria-label="Ana navigasyon">
-            <!-- Keşif / Home -->
-            <button class="nav-item" data-page="home" aria-label="Keşif">
+            <!-- Ana Sayfa / Home -->
+            <button class="nav-item" data-page="home" aria-label="Ana Sayfa">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
                     <circle cx="12" cy="12" r="10" />
                     <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76" />
                 </svg>
-                <span>Keşif</span>
+                <span>Ana Sayfa</span>
             </button>
 
-            <!-- Takımyıldızlar / Flashcards -->
-            <button class="nav-item active" data-page="flashcards" aria-label="Takımyıldızlar">
+            <!-- Kelime Kartları / Flashcards -->
+            <button class="nav-item active" data-page="flashcards" aria-label="Kelime Kartları">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
                     <circle cx="5" cy="5" r="1.5" />
@@ -147,11 +147,11 @@
                     <line x1="5" y1="19" x2="12" y2="12" opacity="0.5" />
                     <line x1="19" y1="19" x2="12" y2="12" opacity="0.5" />
                 </svg>
-                <span>Yıldızlar</span>
+                <span>Kelimeler</span>
             </button>
 
-            <!-- Gözlemevi / Study -->
-            <button class="nav-item" data-page="study" aria-label="Gözlemevi">
+            <!-- Test / Study -->
+            <button class="nav-item" data-page="study" aria-label="Test">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
                     <circle cx="12" cy="5" r="3" />
@@ -159,30 +159,30 @@
                     <path d="M8 22l4-6 4 6" />
                     <path d="M6 14h12" opacity="0.4" />
                 </svg>
-                <span>Gözlemevi</span>
+                <span>Test</span>
             </button>
 
-            <!-- Uzay Yarışı / Competition -->
-            <button class="nav-item" data-page="competition" aria-label="Uzay Yarışı">
+            <!-- Yarışma / Competition -->
+            <button class="nav-item" data-page="competition" aria-label="Yarışma">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
                     <path d="M12 2L8 8H3l4 5-2 7 7-4 7 4-2-7 4-5h-5L12 2z" />
                 </svg>
-                <span>Arena</span>
+                <span>Yarışma</span>
             </button>
 
-            <!-- Yıldız Meclisi / Forum -->
-            <button class="nav-item" data-page="forum" aria-label="Yıldız Meclisi">
+            <!-- Forum -->
+            <button class="nav-item" data-page="forum" aria-label="Forum">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
                     <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
                     <circle cx="9" cy="10" r="1" fill="currentColor" opacity="0.4" />
                     <circle cx="15" cy="10" r="1" fill="currentColor" opacity="0.4" />
                 </svg>
-                <span>Meclis</span>
+                <span>Forum</span>
             </button>
 
-            <!-- Gözlemcinin Günlüğü / Profile -->
+            <!-- Profil / Profile -->
             <button class="nav-item" data-page="profile" aria-label="Profil">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"
                     stroke-linejoin="round">
@@ -190,7 +190,7 @@
                     <circle cx="12" cy="7" r="4" />
                     <circle cx="18" cy="5" r="1" fill="currentColor" opacity="0.4" />
                 </svg>
-                <span>Gözlemci</span>
+                <span>Profil</span>
             </button>
         </nav>
     </div>

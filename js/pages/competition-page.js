@@ -24,8 +24,8 @@ const CompetitionPage = {
 
         container.innerHTML = `
             <div class="page-header">
-                <h1 class="page-title">Uzay Yarışı</h1>
-                <p class="page-subtitle">Rakiplerini yıldız bilginle alt et</p>
+                <h1 class="page-title">Yarışma</h1>
+                <p class="page-subtitle">Rakiplerini bilginle alt et</p>
             </div>
 
             <div id="competition-content">
@@ -60,7 +60,7 @@ const CompetitionPage = {
                         </div>
                         <div>
                             <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-xs);">Yarış Kur</h3>
-                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Yeni bir uzay yarışı başlat</p>
+                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Yeni bir yarışma başlat</p>
                         </div>
                     </div>
                 </div>
@@ -303,7 +303,7 @@ const CompetitionPage = {
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-md);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
-                    <h4 style="font-size: var(--text-sm); color: var(--text-muted);">Gözlemciler (${this.participants.length}/${CONFIG.MAX_PARTICIPANTS})</h4>
+                    <h4 style="font-size: var(--text-sm); color: var(--text-muted);">Katılımcılar (${this.participants.length}/${CONFIG.MAX_PARTICIPANTS})</h4>
                     <button class="btn btn-ghost" id="leave-room" style="padding: var(--space-xs); color: var(--error);">
                         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
                             <path d="M18 6L6 18M6 6l12 12"/>
@@ -320,14 +320,14 @@ const CompetitionPage = {
                     <h4 style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-md);">Yarış Ayarları</h4>
 
                     <div style="margin-bottom: var(--space-md);">
-                        <label style="font-size: var(--text-xs); color: var(--text-muted); display: block; margin-bottom: var(--space-xs);">Takımyıldız Aralığı</label>
+                        <label style="font-size: var(--text-xs); color: var(--text-muted); display: block; margin-bottom: var(--space-xs);">Kelime Kartı Aralığı</label>
                         <div style="display: flex; gap: var(--space-sm); align-items: center;">
                             <select class="form-input" id="level-start" style="flex: 1;">
-                                ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Takımyıldız ${i + 1}</option>`).join('')}
+                                ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}">Seviye ${i + 1}</option>`).join('')}
                             </select>
                             <span style="color: var(--text-muted);">—</span>
                             <select class="form-input" id="level-end" style="flex: 1;">
-                                ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${i === 0 ? 'selected' : ''}>Takımyıldız ${i + 1}</option>`).join('')}
+                                ${Array.from({ length: 10 }, (_, i) => `<option value="${i + 1}" ${i === 0 ? 'selected' : ''}>Seviye ${i + 1}</option>`).join('')}
                             </select>
                         </div>
                     </div>
@@ -335,8 +335,8 @@ const CompetitionPage = {
                     <div style="margin-bottom: var(--space-md);">
                         <label style="font-size: var(--text-xs); color: var(--text-muted); display: block; margin-bottom: var(--space-xs);">Kategori</label>
                         <select class="form-input" id="category">
-                            <option value="word_to_meaning">Yıldızdan Anlama</option>
-                            <option value="meaning_to_word">Anlamdan Yıldıza</option>
+                            <option value="word_to_meaning">Kelimeden Anlama</option>
+                            <option value="meaning_to_word">Anlamdan Kelimeye</option>
                             <option value="memory_to_word">Hafıza Cümlesiyle</option>
                         </select>
                     </div>
@@ -364,7 +364,7 @@ const CompetitionPage = {
                 </button>
                 ${this.participants.length < CONFIG.MIN_PARTICIPANTS ? `
                     <p style="text-align: center; color: var(--text-muted); margin-top: var(--space-sm); font-size: var(--text-xs);">
-                        Başlatmak için en az ${CONFIG.MIN_PARTICIPANTS} gözlemci gerekli
+                        Başlatmak için en az ${CONFIG.MIN_PARTICIPANTS} katılımcı gerekli
                     </p>
                 ` : ''}
             ` : `
@@ -824,7 +824,7 @@ const CompetitionPage = {
                 </div>
 
                 <p style="color: var(--text-muted); margin-bottom: var(--space-lg);">
-                    Toplanan Işık: <strong style="color: var(--accent-1);">${this.myScore}</strong>
+                    Kazanılan Puan: <strong style="color: var(--accent-1);">${this.myScore}</strong>
                 </p>
 
                 <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
@@ -894,7 +894,7 @@ const CompetitionPage = {
                     <div style="display: flex; justify-content: space-between; align-items: center; padding: var(--space-sm) 0; border-bottom: 1px solid var(--surface-2);">
                         <div>
                             <div style="font-size: var(--text-sm);">${h.user_rank}. sırada bitirdiniz</div>
-                            <div style="font-size: var(--text-xs); color: var(--text-muted);">${Helpers.formatRelativeTime(h.played_at)} — ${h.participant_count} gözlemci</div>
+                            <div style="font-size: var(--text-xs); color: var(--text-muted);">${Helpers.formatRelativeTime(h.played_at)} — ${h.participant_count} katılımcı</div>
                         </div>
                         <span style="font-family: var(--font-display); color: var(--accent-1);">${h.user_score}</span>
                     </div>

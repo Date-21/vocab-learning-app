@@ -22,8 +22,8 @@ const StudyPage = {
 
         container.innerHTML = `
             <div class="page-header">
-                <h1 class="page-title">Gözlemevi</h1>
-                <p class="page-subtitle">Bilgini sına, yıldızlarını parlat</p>
+                <h1 class="page-title">Test</h1>
+                <p class="page-subtitle">Bilgini sına, kelimelerini pekiştir</p>
             </div>
 
             <div class="study-options" id="study-options" style="display: flex; flex-direction: column; gap: var(--space-md);">
@@ -37,7 +37,7 @@ const StudyPage = {
                         </div>
                         <div>
                             <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-xs);">Çoktan Seçmeli Sınav</h3>
-                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Öğrendiğin yıldızları dört seçenekle sına</p>
+                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Öğrendiğin kelimeleri dört seçenekle sına</p>
                         </div>
                     </div>
                 </div>
@@ -52,7 +52,7 @@ const StudyPage = {
                         </div>
                         <div>
                             <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-xs);">Cümle Çevirisi</h3>
-                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Cümleleri çevirerek gözlem yeteneğini geliştir</p>
+                            <p style="font-size: var(--text-sm); color: var(--text-muted);">Cümleleri çevirerek dil yeteneğini geliştir</p>
                         </div>
                     </div>
                 </div>
@@ -131,7 +131,7 @@ const StudyPage = {
 
     renderMultipleChoiceSetup() {
         return `
-            <h2 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-lg);">Gözlem Ayarları</h2>
+            <h2 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-lg);">Test Ayarları</h2>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-md);">
                 <style>
@@ -144,7 +144,7 @@ const StudyPage = {
                     .roulette-item { opacity: 0.3; transition: all 0.2s; cursor: pointer; text-align: center; font-family: var(--font-display); font-size: var(--text-md); }
                     .roulette-item.active { opacity: 1; color: var(--accent-2); transform: scale(1.15); font-weight: bold; font-size: var(--text-lg); }
                 </style>
-                <h3 style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-md);">Takımyıldız Aralığı</h3>
+                <h3 style="font-size: var(--text-sm); color: var(--text-muted); margin-bottom: var(--space-md);">Kelime Kartı Aralığı</h3>
                 <div style="display: flex; align-items: center; justify-content: center; gap: var(--space-lg);">
                     <div style="display: flex; flex-direction: column; align-items: center;">
                         <button class="btn btn-ghost" data-picker="start" data-dir="up" style="padding: var(--space-xs); margin-bottom: -10px; z-index: 2;">
@@ -177,11 +177,11 @@ const StudyPage = {
                 <div style="display: flex; flex-direction: column; gap: var(--space-sm);">
                     <label class="checkbox-label" style="display: flex; align-items: center; gap: var(--space-sm); cursor: pointer;">
                         <input type="checkbox" name="category" value="word_to_meaning" checked>
-                        <span style="font-size: var(--text-sm);">Yıldızdan Anlama</span>
+                        <span style="font-size: var(--text-sm);">Kelimeden Anlama</span>
                     </label>
                     <label class="checkbox-label" style="display: flex; align-items: center; gap: var(--space-sm); cursor: pointer;">
                         <input type="checkbox" name="category" value="meaning_to_word" checked>
-                        <span style="font-size: var(--text-sm);">Anlamdan Yıldıza</span>
+                        <span style="font-size: var(--text-sm);">Anlamdan Kelimeye</span>
                     </label>
                     <label class="checkbox-label" style="display: flex; align-items: center; gap: var(--space-sm); cursor: pointer;">
                         <input type="checkbox" name="category" value="memory_to_word">
@@ -209,7 +209,7 @@ const StudyPage = {
             </div>
 
             <button class="btn btn-primary" id="start-mc-test" style="width: 100%;">
-                Gözlemi Başlat
+                Testi Başlat
             </button>
         `;
     },
@@ -325,12 +325,12 @@ const StudyPage = {
         try {
             words = await DB.levels.getWordsInRange(startLevel, endLevel);
         } catch (error) {
-            Toast.error('Yıldızlar yüklenemedi');
+            Toast.error('Kelimeler yüklenemedi');
             return;
         }
 
         if (words.length < 4) {
-            Toast.warning('Yeterli yıldız yok. Daha geniş bir aralık seçin.');
+            Toast.warning('Yeterli kelime yok. Daha geniş bir aralık seçin.');
             return;
         }
 

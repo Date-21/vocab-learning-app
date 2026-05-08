@@ -10,8 +10,8 @@ const ReportsPage = {
 
         container.innerHTML = `
             <div class="page-header">
-                <h1 class="page-title">Yıldız Haritam</h1>
-                <p class="page-subtitle">Gözlem ilerlemenizi keşfedin</p>
+                <h1 class="page-title">Raporlarım</h1>
+                <p class="page-subtitle">İlerlemenizi takip edin</p>
             </div>
 
             <div class="tabs" style="margin-bottom: var(--space-lg);">
@@ -30,23 +30,23 @@ const ReportsPage = {
             </div>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-md);">
-                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Işık Seyri</h3>
+                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Puan Seyri</h3>
                 <div id="points-chart" style="min-height: 150px;"></div>
             </div>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-md);">
-                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Gözlem Süresi</h3>
+                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Çalışma Süresi</h3>
                 <div id="time-chart" style="min-height: 150px;"></div>
             </div>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
-                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Gözlem Dağılımı</h3>
+                <h3 style="font-family: var(--font-display); font-size: var(--text-md); margin-bottom: var(--space-md);">Etkinlik Dağılımı</h3>
                 <div id="distribution-chart" style="min-height: 150px;"></div>
             </div>
 
             <div class="card" style="padding: var(--space-lg); margin-bottom: var(--space-xl);">
                 <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-md);">
-                    <h3 style="font-family: var(--font-display); font-size: var(--text-md);">Karanlık Yıldızlar</h3>
+                    <h3 style="font-family: var(--font-display); font-size: var(--text-md);">Zayıf Kelimeler</h3>
                     <button class="btn btn-ghost" id="practice-weak" style="font-size: var(--text-xs);">Çalış</button>
                 </div>
                 <div id="weak-words-list">
@@ -55,11 +55,11 @@ const ReportsPage = {
                 </div>
             </div>
 
-            <h3 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-md);">Gözlemevi Sıralaması</h3>
+            <h3 style="font-family: var(--font-display); font-size: var(--text-lg); margin-bottom: var(--space-md);">Sıralama</h3>
 
             <div class="tabs" style="margin-bottom: var(--space-sm);">
-                <button class="tab active" data-lb="points">Işık</button>
-                <button class="tab" data-lb="time">Gözlem Süresi</button>
+                <button class="tab active" data-lb="points">Puan</button>
+                <button class="tab" data-lb="time">Çalışma Süresi</button>
             </div>
             <div class="tabs" style="margin-bottom: var(--space-lg);">
                 <button class="tab active" data-lb-period="all">Tüm Zamanlar</button>
@@ -160,23 +160,23 @@ const ReportsPage = {
         const statsEl = container.querySelector('#stats-overview');
         statsEl.innerHTML = `
             <div class="card" style="text-align: center; padding: var(--space-md);">
-                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Toplanan Işık</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Kazanılan Puan</div>
                 <div style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--accent-1);">${Helpers.formatNumber(totals.points)}</div>
             </div>
             <div class="card" style="text-align: center; padding: var(--space-md);">
-                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Gözlem Süresi</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Çalışma Süresi</div>
                 <div style="font-family: var(--font-display); font-size: var(--text-lg);">${Helpers.formatDuration(totals.time)}</div>
             </div>
             <div class="card" style="text-align: center; padding: var(--space-md);">
-                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Keşfedilen Yıldız</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Öğrenilen Kelime</div>
                 <div style="font-family: var(--font-display); font-size: var(--text-lg);">${totals.words}</div>
             </div>
             <div class="card" style="text-align: center; padding: var(--space-md);">
-                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Doğru Gözlem</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Doğru Cevap</div>
                 <div style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--success);">${correctCount}</div>
             </div>
             <div class="card" style="text-align: center; padding: var(--space-md);">
-                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Hatalı Gözlem</div>
+                <div style="font-size: var(--text-xs); color: var(--text-muted); margin-bottom: var(--space-xs);">Yanlış Cevap</div>
                 <div style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--error);">${incorrectCount}</div>
             </div>
             <div class="card" style="text-align: center; padding: var(--space-md);">
@@ -219,7 +219,7 @@ const ReportsPage = {
         const totalTests = stats.reduce((sum, s) => sum + (s.tests_completed || 0), 0);
 
         Charts.pie(distChartEl, {
-            labels: ['Takımyıldızlar', 'Gözlemler'],
+            labels: ['Kelime Kartları', 'Testler'],
             values: [totalWords, totalTests],
             colors: ['var(--accent-1)', 'var(--accent-2)']
         });
@@ -236,13 +236,13 @@ const ReportsPage = {
             const currentUserId = Auth.user.id;
 
             if (leaderboard.length === 0) {
-                lbContent.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-lg); font-size: var(--text-sm);">Gökyüzü henüz boş</p>';
+                lbContent.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-lg); font-size: var(--text-sm);">Henüz kimse yok</p>';
                 return;
             }
 
             lbContent.innerHTML = leaderboard.map((user, index) => {
                 const value = activeType === 'points'
-                    ? Helpers.formatNumber(user.total_points) + ' ışık'
+                    ? Helpers.formatNumber(user.total_points) + ' puan'
                     : Helpers.formatDuration(user.total_study_time);
 
                 return `
@@ -259,7 +259,7 @@ const ReportsPage = {
             if (userRank > CONFIG.LEADERBOARD_LIMIT) {
                 const profile = Auth.getProfile();
                 const value = activeType === 'points'
-                    ? Helpers.formatNumber(profile.total_points) + ' ışık'
+                    ? Helpers.formatNumber(profile.total_points) + ' puan'
                     : Helpers.formatDuration(profile.total_study_time);
 
                 lbContent.innerHTML += `
@@ -283,10 +283,10 @@ const ReportsPage = {
         try {
             const testHistory = await DB.tests.getHistory(Auth.user.id, 100);
             if (testHistory.length === 0) {
-                weakWordsEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md); font-size: var(--text-sm);">Henüz yeterli gözlem verisi yok</p>';
+                weakWordsEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md); font-size: var(--text-sm);">Henüz yeterli test verisi yok</p>';
                 return;
             }
-            weakWordsEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md); font-size: var(--text-sm);">Karanlık yıldızlarınızı görmek için daha fazla gözlem yapın</p>';
+            weakWordsEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); padding: var(--space-md); font-size: var(--text-sm);">Zayıf kelimelerinizi görmek için daha fazla test yapın</p>';
         } catch (error) {
             weakWordsEl.innerHTML = '<p style="text-align: center; color: var(--text-muted); font-size: var(--text-sm);">Yüklenemedi</p>';
         }

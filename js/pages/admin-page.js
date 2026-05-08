@@ -20,7 +20,7 @@ const AdminPage = {
                     </svg>
                     <h3 style="font-family: var(--font-display); color: var(--text); margin-bottom: var(--space-sm);">Erişim Engellendi</h3>
                     <p style="color: var(--text-muted); margin-bottom: var(--space-lg);">Bu bölgeye erişim yetkiniz yok</p>
-                    <button class="btn btn-primary" onclick="Router.navigate('home')">Gözlemevine Dön</button>
+                    <button class="btn btn-primary" onclick="Router.navigate('home')">Ana Sayfaya Dön</button>
                 </div>
             `;
             return container;
@@ -115,7 +115,7 @@ const AdminPage = {
                             <div style="font-family: var(--font-display); font-size: var(--text-xl); color: var(--accent-1);">${stats.totalWords}</div>
                         </div>
                         <div class="card" style="padding: var(--space-md); text-align: center;">
-                            <div style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Takımyıldızlar</div>
+                            <div style="color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Seviyeler</div>
                             <div style="font-family: var(--font-display); font-size: var(--text-xl); color: var(--text);">${stats.totalLevels}</div>
                         </div>
                         <div class="card" style="padding: var(--space-md); text-align: center;">
@@ -157,7 +157,7 @@ const AdminPage = {
                 <div id="word-preview" class="hidden" style="margin-top: var(--space-lg);"></div>
 
                 <div style="margin-top: var(--space-xl);">
-                    <h3 style="font-family: var(--font-display); font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Mevcut Takımyıldızlar</h3>
+                    <h3 style="font-family: var(--font-display); font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Mevcut Seviyeler</h3>
                     <div id="word-list">
                         <div style="display: flex; justify-content: center; padding: var(--space-lg);">
                             <div class="loading-spinner"></div>
@@ -289,14 +289,14 @@ const AdminPage = {
 
                 <div style="margin-top: var(--space-lg);">
                     <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">
-                        Takımyıldız Seçimi <span style="color: var(--error);">*</span>
+                        Seviye Seçimi <span style="color: var(--error);">*</span>
                     </label>
                     <select class="form-input" id="level-select" style="max-width: 300px;">
-                        <option value="new">-- Yeni Takımyıldız Oluştur --</option>
+                        <option value="new">-- Yeni Seviye Oluştur --</option>
                     </select>
                 </div>
                 <div id="new-level-fields" style="margin-top: var(--space-sm);">
-                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Yeni Takımyıldız Adı</label>
+                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Yeni Seviye Adı</label>
                     <input type="text" class="form-input" id="new-level-name" placeholder="Örneğin: A1 - Temel Kelimeler" style="max-width: 300px;">
                 </div>
 
@@ -408,7 +408,7 @@ const AdminPage = {
         const levelSelect = document.querySelector('#level-select');
         const selectedLevelId = levelSelect.value;
         const levelLabel = selectedLevelId === 'new'
-            ? (document.querySelector('#new-level-name')?.value?.trim() || 'Yeni Takımyıldız')
+            ? (document.querySelector('#new-level-name')?.value?.trim() || 'Yeni Seviye')
             : levelSelect.options[levelSelect.selectedIndex].textContent;
 
         preview.classList.remove('hidden');
@@ -484,7 +484,7 @@ const AdminPage = {
                 }
 
                 const nextOrder = (existingLevels?.[0]?.order_index || 0) + 1;
-                const levelName = newLevelName || `Takımyıldız ${nextOrder}`;
+                const levelName = newLevelName || `Seviye ${nextOrder}`;
 
                 const { data: level, error: levelError } = await supabaseClient
                     .from('levels')
@@ -493,10 +493,10 @@ const AdminPage = {
                     .single();
 
                 if (levelError) {
-                    throw new Error('Takımyıldız oluşturulamadı: ' + (levelError.message || JSON.stringify(levelError)));
+                    throw new Error('Seviye oluşturulamadı: ' + (levelError.message || JSON.stringify(levelError)));
                 }
                 if (!level) {
-                    throw new Error('Takımyıldız oluşturulamadı. RLS politikası nedeniyle erişim reddedilmiş olabilir.');
+                    throw new Error('Seviye oluşturulamadı. RLS politikası nedeniyle erişim reddedilmiş olabilir.');
                 }
                 levelId = level.id;
             } else {
@@ -568,12 +568,12 @@ const AdminPage = {
 
             wordList.querySelectorAll('[data-delete-level]').forEach(btn => {
                 btn.addEventListener('click', async () => {
-                    const confirmed = await Modal.confirm('Bu takımyıldızı ve tüm yıldızlarını silmek istiyor musunuz?', 'Sil');
+                    const confirmed = await Modal.confirm('Bu seviyeyi ve tüm kelimelerini silmek istiyor musunuz?', 'Sil');
                     if (confirmed) {
                         try {
                             await supabaseClient.from('words').delete().eq('level_id', parseInt(btn.dataset.deleteLevel));
                             await supabaseClient.from('levels').delete().eq('id', parseInt(btn.dataset.deleteLevel));
-                            Toast.success('Takımyıldız silindi');
+                            Toast.success('Seviye silindi');
                             this.loadWordList(content);
                         } catch (e) {
                             Toast.error('Silinemedi');
@@ -625,7 +625,7 @@ const AdminPage = {
             `;
 
             Modal.create({
-                title: `Takımyıldız Yıldızları (${words.length})`,
+                title: `Seviye Kelimeleri (${words.length})`,
                 content: modalContent,
                 actions: [
                     { id: 'close', label: 'Kapat', class: 'btn-primary', handler: (m) => Modal.close(m) }
@@ -1061,9 +1061,9 @@ const AdminPage = {
                 </p>
 
                 <div style="margin-bottom: var(--space-lg);">
-                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Takımyıldız Seç</label>
+                    <label style="display: block; color: var(--text-muted); font-size: var(--text-sm); margin-bottom: var(--space-xs);">Seviye Seç</label>
                     <select class="form-input" id="image-level-select" style="max-width: 300px;">
-                        <option value="">-- Takımyıldız Seçin --</option>
+                        <option value="">-- Seviye Seçin --</option>
                     </select>
                 </div>
 
@@ -1092,7 +1092,7 @@ const AdminPage = {
                 }
             });
         } catch (e) {
-            Toast.error('Takımyıldızlar yüklenemedi');
+            Toast.error('Seviyeler yüklenemedi');
         }
     },
 
@@ -1107,7 +1107,7 @@ const AdminPage = {
             const words = await DB.levels.getWords(levelId);
 
             if (words.length === 0) {
-                grid.innerHTML = '<p style="grid-column: 1/-1; color: var(--text-muted); text-align: center; padding: var(--space-lg);">Bu takımyıldızda yıldız yok</p>';
+                grid.innerHTML = '<p style="grid-column: 1/-1; color: var(--text-muted); text-align: center; padding: var(--space-lg);">Bu seviyede kelime yok</p>';
                 return;
             }
 
@@ -1368,7 +1368,7 @@ const AdminPage = {
 
                     <h3 style="font-size: var(--text-base); color: var(--text); margin-bottom: var(--space-md);">Bekleyen Görüşler (${pendingPosts.length})</h3>
                     ${pendingPosts.length === 0
-                    ? '<p style="color: var(--text-muted); margin-bottom: var(--space-xl);">Gökyüzü temiz — bekleyen görüş yok</p>'
+                    ? '<p style="color: var(--text-muted); margin-bottom: var(--space-xl);">Bekleyen görüş yok</p>'
                     : `<div style="display: flex; flex-direction: column; gap: var(--space-sm); margin-bottom: var(--space-xl);">
                             ${pendingPosts.map(post => `
                                 <div class="card" style="padding: var(--space-md); display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-sm);">
@@ -1499,7 +1499,7 @@ const AdminPage = {
     renderMessages(content) {
         content.innerHTML = `
             <div>
-                <h2 style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--text); margin-bottom: var(--space-lg);">Gözlemevinden Mesaj Gönder</h2>
+                <h2 style="font-family: var(--font-display); font-size: var(--text-lg); color: var(--text); margin-bottom: var(--space-lg);">Sistem Mesajı Gönder</h2>
 
                 <div class="card" style="padding: var(--space-lg);">
                     <div style="margin-bottom: var(--space-md);">
